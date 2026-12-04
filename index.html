@@ -42,12 +42,14 @@
     <label class="f">Horloge <select id="clockMode"><option value="master">maître</option><option value="slave">esclave</option></select></label>
     <label class="f"><input type="checkbox" id="clock" checked> Envoyer l'horloge</label>
     <label class="f">Décalage ms <input type="number" id="offset" min="-50" max="200" value="0"></label>
+    <label class="f" title="Pendant la lecture, les pads frappés sur le KO II s'écrivent au pas courant, sans Rec, et la vue suit le groupe joué"><input type="checkbox" id="koWrite" checked> Pads du KO II → grille</label>
     <button id="learnBtn">MIDI Learn</button>
   </div>
   <div class="bar audio">
     <button id="usbBtn">Entrée audio USB</button>
     <select id="audioIn" aria-label="Entrée audio" hidden></select>
     <button id="monBtn" hidden>Écouter l'entrée : non</button>
+    <button id="hpBtn" hidden>🎧 Mode casque</button>
     <label class="f" id="outWrap" hidden>Sortie audio <select id="audioOut"></select></label>
     <span class="warn" id="audioWarn"></span>
   </div>
@@ -58,7 +60,7 @@
       <div class="groups" id="groups"></div>
       <div class="pats" id="pats"></div>
       <div class="pads" id="pads"></div>
-      <p class="hint">Clique un pad pour l'écouter. En Rec, les pads (et ceux du KO II via l'entrée MIDI) s'enregistrent au pas courant.</p>
+      <p class="hint">Clique un pad pour l'écouter. En Rec, les pads s'enregistrent au pas courant. Avec « Pads du KO II → grille », ceux du KO II s'écrivent pendant la lecture, même sans Rec.</p>
     </div>
     <div class="card">
       <h2 id="gridTitle">Grille</h2>

@@ -37,7 +37,7 @@ export function demo() {
     mix: GROUPS.map((g, i) => ({ vol: .8, mute: false, solo: false, cut: 1, dly: i == 3 ? .3 : 0, rev: i == 1 ? .25 : 0 })),
     master: { thr: -18, ratio: 4, att: 10, rel: 150, mk: 3, ceil: -1 },
     // MIDI : canal du KO II, horloge, ports choisis (par nom pour survivre au rebranchement)
-    ch: 1, clock: true, clockMode: 'master', outName: '', inName: '', engine: 'int', offsetMs: 0,
+    ch: 1, clock: true, clockMode: 'master', outName: '', inName: '', engine: 'int', offsetMs: 0, koWrite: true,
     mappings: [],
   };
 }

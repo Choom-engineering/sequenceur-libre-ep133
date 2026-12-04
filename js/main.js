@@ -73,7 +73,7 @@ function drawMaps() {
 }
 function drawAll() {
   drawGroups(); drawGrid(); drawScenes(); drawSong(); drawMix(); drawPunch(); drawMaps();
-  $('bpm').value = S.bpm; $('swing').value = S.swing; $('dBpm').textContent = S.bpm; $('ch').value = S.ch; $('clock').checked = S.clock;
+  $('bpm').value = S.bpm; $('swing').value = S.swing; $('dBpm').textContent = S.bpm; $('ch').value = S.ch; $('clock').checked = S.clock; $('koWrite').checked = !!S.koWrite;
   $('clockMode').value = S.clockMode; $('engine').value = S.engine; $('offset').value = S.offsetMs || 0;
 }
 function flash(g, i) { if (g != G) return; const el = document.querySelector(`.pad[data-i="${i}"]`); if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 110); } }
@@ -150,8 +150,10 @@ onMidiIn((portId, data) => {
   }
   if (portId !== inPort) return;
   if (type === 0x90 && b > 0 && a >= 36 && a <= 83) {
-    const g = Math.floor((a - 36) / 12), i = (a - 36) % 12; flash(g, i);
-    if (rec && T.playing) { S.pats[g][curPat(g)][i][nearestStep()] = b > 110 ? 3 : 2; save(); if (g == G) drawGrid(); }
+    const g = Math.floor((a - 36) / 12), i = (a - 36) % 12;
+    if (S.koWrite && g != G) { G = g; pad = i; drawGroups(); drawGrid(); }   // la vue suit le groupe joué sur le KO II
+    flash(g, i);
+    if (T.playing && (rec || S.koWrite)) { S.pats[g][curPat(g)][i][nearestStep()] = b > 110 ? 3 : 2; save(); if (g == G) drawGrid(); }
   }
 });
 function applyTarget(t, v) {
@@ -221,6 +223,7 @@ $('mix').addEventListener('input', e => {
 $('sceneEd').addEventListener('change', e => { const i = e.target.dataset.sp; if (i == null) return; S.scenes[editScene()].p[i] = +e.target.value; save(); drawGroups(); drawGrid(); });
 $('song').addEventListener('change', e => { const d = e.target.dataset; if (d.rs != null) S.song[d.rs].s = +e.target.value; if (d.rr != null) S.song[d.rr].r = Math.max(1, Math.min(99, +e.target.value || 1)); save(); });
 $('addRow').onclick = () => { S.song.push({ s: editScene(), r: 1 }); save(); drawSong(); };
+$('koWrite').onchange = e => { S.koWrite = e.target.checked; save(); msg(S.koWrite ? 'Les pads joués sur le KO II s\'écrivent dans la grille pendant la lecture.' : 'Pads du KO II : affichage seulement (Rec pour enregistrer).'); };
 $('loopSong').onchange = e => { S.loop = e.target.checked; save(); };
 $('play').onclick = toggle;
 $('rec').onclick = () => { rec = !rec; $('rec').classList.toggle('on', rec); msg(rec ? 'Enregistrement : joue les pads, les punch FX ou les curseurs X/Y.' : 'Enregistrement arrêté.'); };
@@ -250,20 +253,44 @@ function audioWarn() {
   $('monBtn').textContent = 'Écouter l\'entrée : ' + (au.audio.monitor ? 'oui' : 'non');
   $('monBtn').classList.toggle('on', au.audio.monitor);
 }
+const HP = /casque|headphone|écouteur|ecouteur|airpods|buds|headset/i;
 async function fillAudio() {
   const { inputs, outputs } = await au.audioDevices();
+  const prevIn = $('audioIn').value, prevOut = $('audioOut').value;
   $('audioIn').innerHTML = inputs.map(d => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Entrée')}</option>`).join('');
-  const ko = inputs.find(d => au.isKo(d.label)); if (ko) $('audioIn').value = ko.deviceId;
+  const ko = inputs.find(d => au.isKo(d.label));
+  $('audioIn').value = inputs.some(d => d.deviceId === prevIn) ? prevIn : ko ? ko.deviceId : $('audioIn').value;
   $('audioIn').hidden = false; $('monBtn').hidden = false;
-  defaultOutLabel = (outputs.find(d => d.deviceId === 'default') || outputs[0] || {}).label || '';
+  defaultOutLabel = (outputs.find(d => d.deviceId === 'default') || {}).label || '';
   if (au.canPickOutput()) {
-    $('audioOut').innerHTML = outputs.map(d => `<option value="${d.deviceId === 'default' ? '' : esc(d.deviceId)}">${esc(d.label || 'Sortie')}</option>`).join('');
-    // Si la sortie par défaut est le KO II, on propose d'office une autre sortie.
-    if (au.isKo(defaultOutLabel)) { const other = outputs.find(d => d.deviceId !== 'default' && !au.isKo(d.label)); if (other) { $('audioOut').value = other.deviceId; await au.setOutput(other.deviceId); } }
-    $('outWrap').hidden = false;
+    // « default » et « communications » sont des alias : on garde une entrée « système » et les vraies sorties.
+    const real = outputs.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications');
+    $('audioOut').innerHTML = `<option value="">Sortie système${defaultOutLabel ? ' (' + esc(defaultOutLabel.replace(/^(Default|Par défaut) - /i, '')) + ')' : ''}</option>` +
+      real.map(d => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Sortie')}${HP.test(d.label) ? ' 🎧' : ''}</option>`).join('');
+    if (real.some(d => d.deviceId === prevOut)) $('audioOut').value = prevOut;
+    else if (au.audio.sink && !real.some(d => d.deviceId === au.audio.sink)) { $('audioOut').value = ''; await au.setOutput(''); }   // sortie débranchée
+    else $('audioOut').value = au.audio.sink || '';
+    if (!au.audio.sink && au.isKo(defaultOutLabel)) { const other = real.find(d => !au.isKo(d.label)); if (other) { $('audioOut').value = other.deviceId; await au.setOutput(other.deviceId); } }
+    $('outWrap').hidden = false; $('hpBtn').hidden = false;
   }
+  if (outIsKo() && au.audio.monitor) au.setMonitor(false);
   audioWarn();
 }
+// Casque branché ou débranché : la liste se met à jour toute seule.
+navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (au.audio.usb) fillAudio(); });
+// Mode casque : choisit le casque de l'ordinateur (prise jack, Bluetooth, AirPods…).
+$('hpBtn').onclick = async () => {
+  if (!au.audio.usb) { msg('Clique d\'abord « Entrée audio USB » pour autoriser l\'audio.'); return; }
+  const { outputs } = await au.audioDevices();
+  const hp = outputs.find(d => d.deviceId !== 'default' && d.deviceId !== 'communications' && HP.test(d.label));
+  if (hp) { await au.setOutput(hp.deviceId); $('audioOut').value = hp.deviceId; msg(`Mode casque : sortie « ${hp.label} ».`); }
+  else {
+    // Sur Mac, le casque jack apparaît souvent sous le nom « Haut-parleurs MacBook » / « Built-in Output » : la sortie système le suit.
+    await au.setOutput(''); $('audioOut').value = '';
+    msg('Aucun casque nommé trouvé : sortie système choisie. Branche le casque, il sera pris automatiquement (sur Mac, la prise jack passe par la sortie intégrée).');
+  }
+  audioWarn();
+};
 $('usbBtn').onclick = async () => {
   try {
     const label = await au.usbInput($('audioIn').value || undefined); await fillAudio();
