@@ -73,7 +73,7 @@ function drawMaps() {
 }
 function drawAll() {
   drawGroups(); drawGrid(); drawScenes(); drawSong(); drawMix(); drawPunch(); drawMaps();
-  $('bpm').value = S.bpm; $('swing').value = S.swing; $('dBpm').textContent = S.bpm; $('ch').value = S.ch; $('clock').checked = S.clock; $('koWrite').checked = !!S.koWrite;
+  $('bpm').value = S.bpm; $('swing').value = S.swing; $('dBpm').textContent = S.bpm; $('ch').value = S.ch; $('clock').checked = S.clock; $('clockIdle').checked = S.clockIdle !== false; $('koWrite').checked = !!S.koWrite;
   $('clockMode').value = S.clockMode; $('engine').value = S.engine; $('offset').value = S.offsetMs || 0;
 }
 function flash(g, i) { if (g != G) return; const el = document.querySelector(`.pad[data-i="${i}"]`); if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 110); } }
@@ -82,6 +82,7 @@ function flash(g, i) { if (g != G) return; const el = document.querySelector(`.p
 T.onStep = (st, scene, songPos) => {
   if (st < 0) { $('dStep').textContent = '--'; $('play').classList.remove('on'); $('play').textContent = '▶ Lecture'; drawGrid(); return; }
   markStep(st);
+  if (!$('play').classList.contains('on')) { $('play').classList.add('on'); $('play').textContent = '■ Stop'; }
   $('dStep').textContent = String(st + 1).padStart(2, '0'); $('dScene').textContent = scene + 1;
   $('dSong').textContent = T.songMode && S.song.length ? String(songPos + 1).padStart(2, '0') : '--';
   if (S.clockMode === 'slave' && T.slaveBpm) $('dBpm').textContent = T.slaveBpm.toFixed(1);
@@ -97,7 +98,9 @@ T.onEnd = () => msg('Fin du song.');
 function toggle() {
   if (T.playing) { stop(); return; }
   play(); $('play').classList.add('on'); $('play').textContent = '■ Stop';
-  msg(S.clockMode === 'slave' ? 'En attente du Start du KO II (horloge esclave).' : T.songMode ? 'Lecture du song.' : 'Lecture de la scène en boucle.');
+  if (S.clockMode === 'slave') msg('En attente du Play du KO II (horloge esclave, réglage 102 sur le KO II).');
+  else if (T.outId && S.clock) msg((T.songMode ? 'Lecture du song' : 'Lecture') + ' : Start envoyé au KO II. S\'il ne démarre pas, règle son horloge sur 101 (SHIFT + SYSTEM).');
+  else msg(T.songMode ? 'Lecture du song.' : 'Lecture de la scène en boucle.');
 }
 
 function meters() {
@@ -234,6 +237,7 @@ $('engine').onchange = e => { S.engine = e.target.value; save(); };
 $('ch').innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
 $('ch').onchange = e => { S.ch = +e.target.value; save(); };
 $('clock').onchange = e => { S.clock = e.target.checked; save(); };
+$('clockIdle').onchange = e => { S.clockIdle = e.target.checked; save(); };
 $('offset').onchange = e => { S.offsetMs = +e.target.value || 0; save(); };
 $('clockMode').onchange = e => { if (T.playing) stop(); S.clockMode = e.target.value; save(); msg(S.clockMode === 'slave' ? 'Esclave : règle le KO II sur horloge en sortie (102) et choisis son entrée MIDI.' : 'Maître : règle le KO II sur horloge en entrée (101).'); };
 $('midiBtn').onclick = connectMidi;

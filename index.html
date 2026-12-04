@@ -40,7 +40,8 @@
     <select id="midiIn" aria-label="Entrée MIDI depuis le KO II"><option value="">Entrée MIDI</option></select>
     <label class="f">Canal <select id="ch"></select></label>
     <label class="f">Horloge <select id="clockMode"><option value="master">maître</option><option value="slave">esclave</option></select></label>
-    <label class="f"><input type="checkbox" id="clock" checked> Envoyer l'horloge</label>
+    <label class="f" title="Envoie Start/Stop, la position et l'horloge : le KO II démarre et s'arrête avec l'app (réglage 101 sur le KO II)"><input type="checkbox" id="clock" checked> Lancer le KO II</label>
+    <label class="f" title="À l'arrêt, l'horloge continue de partir au tempo : le KO II reste calé (punch FX)"><input type="checkbox" id="clockIdle" checked> Horloge continue</label>
     <label class="f">Décalage ms <input type="number" id="offset" min="-50" max="200" value="0"></label>
     <label class="f" title="Pendant la lecture, les pads frappés sur le KO II s'écrivent au pas courant, sans Rec, et la vue suit le groupe joué"><input type="checkbox" id="koWrite" checked> Pads du KO II → grille</label>
     <button id="learnBtn">MIDI Learn</button>
@@ -109,7 +110,7 @@
     <ul>
       <li><b>Canal :</b> 111 (canal 1) ou 110 (Omni). Notes 36–47 groupe A, 48–59 B, 60–71 C, 72–83 D.</li>
       <li><b>Horloge :</b> 101 (entrée) quand l'app est maître, 102 (sortie) quand elle est esclave.</li>
-      <li><b>Punch FX du KO II :</b> ils restent jouables sur la machine et suivent l'horloge. CC12/CC13 pilotent X/Y de l'effet.</li>
+      <li><b>Punch FX du KO II :</b> ils ne marchent que quand le séquenceur du KO II tourne. Avec « Lancer le KO II » coché et le réglage 101, Lecture dans l'app lance aussi le KO II. En esclave (réglage 102), Play sur le KO II lance l'app. CC12/CC13 pilotent X/Y de l'effet.</li>
       <li><b>Anti-larsen :</b> l'entrée USB arrive coupée. Pour l'écouter dans l'app, la sortie audio doit être le casque ou les haut-parleurs de l'ordinateur, jamais le KO II. Sur le KO II, garde le réglage 510 (sampler seulement) et non 511.</li>
       <li><b>USB audio :</b> un seul flux stéréo. Le mixage piste par piste passe par le moteur interne ou par la capture de stems (à venir).</li>
     </ul>

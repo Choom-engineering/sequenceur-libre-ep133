@@ -21,6 +21,7 @@ export const heldFx = new Set();   // punch FX tenus à la main
 
 const worker = new Worker(new URL('./clock-worker.js', import.meta.url));
 worker.onmessage = () => tick();
+worker.postMessage({ cmd: 'start', interval: TICK_MS });   // tourne en permanence (lecture et horloge continue)
 export const stepMs = () => 60000 / S.bpm / 4;
 const curPat = g => S.scenes[transport.scene].p[g];
 
@@ -81,9 +82,18 @@ function advance(atMs) {
   return true;
 }
 
+// Horloge continue : à l'arrêt, l'app continue d'envoyer l'horloge au tempo, pour que
+// le KO II garde le bon tempo (punch FX calés) même avant le Start.
+let idleNext = 0;
+function idleClock(now) {
+  if (!S.clockIdle || !S.clock || !transport.outId || S.clockMode !== 'master') { idleNext = 0; return; }
+  if (!idleNext || idleNext < now - 200) idleNext = now + 10;
+  const pulse = 60000 / S.bpm / PPQN;
+  while (idleNext < now + LOOKAHEAD_MS) { send(transport.outId, MSG.clock, idleNext); idleNext += pulse; }
+}
 function tick() {
-  if (!transport.playing || S.clockMode !== 'master') return;
   const now = performance.now();
+  if (!transport.playing || S.clockMode !== 'master') { if (!transport.playing) idleClock(now); return; }
   while (transport.playing && transport.nextTime < now + LOOKAHEAD_MS) {
     const atMs = transport.nextTime, dur = stepMs();
     if (S.clock && transport.outId) for (let k = 0; k < PULSES_PER_STEP; k++) send(transport.outId, MSG.clock, atMs + k * dur / PULSES_PER_STEP);
@@ -99,17 +109,19 @@ export function play() {
   au.initAudio(); au.applyMaster();
   transport.playing = true; reset();
   if (S.clockMode === 'slave') return;   // on attend le Start du KO II
-  const start = performance.now() + 40;
+  // Si l'horloge continue tourne, on démarre sur sa prochaine impulsion pour ne pas créer de saut.
+  let start = performance.now() + 40;
+  if (idleNext && idleNext > start - 40) start = Math.max(start, idleNext);
+  idleNext = 0;
   if (S.clock && transport.outId) { send(transport.outId, MSG.spp(0), start - 2); send(transport.outId, MSG.start, start); }
   transport.nextTime = start;
-  worker.postMessage({ cmd: 'start', interval: TICK_MS });
   tick();
 }
 
 export function stop() {
   const was = transport.playing;
   transport.playing = false;
-  worker.postMessage({ cmd: 'stop' });
+  if (S.clockMode === 'master') idleNext = transport.nextTime;   // l'horloge continue reprend sans trou
   if (transport.outId) { if (S.clockMode === 'master' && S.clock && was) send(transport.outId, MSG.stop); panic(transport.outId); }
   for (const i of autoFx) if (!heldFx.has(i)) au.setPunch(i, false);
   autoFx.clear();
