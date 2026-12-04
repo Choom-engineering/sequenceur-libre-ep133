@@ -194,3 +194,10 @@ body{background:
 .dright .groups button:nth-child(1){--gc:#e0402a}.dright .groups button:nth-child(2){--gc:#f2b705}
 .dright .groups button:nth-child(3){--gc:#1f7ae0}.dright .groups button:nth-child(4){--gc:#2f9e44}
 @media(max-width:900px){.plate{flex:none;height:150px}}
+
+/* dans l'écrin du site Choom Engineering : la plaque porte le nom, on masque le titre */
+.in-ecrin .dev{margin:0 auto;border-radius:0;box-shadow:none;max-width:none}
+.in-ecrin .dev::before,.in-ecrin .dev::after{display:none}
+.in-ecrin .brand .logo,.in-ecrin .brand .sub{display:none}
+.in-ecrin .brand{margin-bottom:8px}
+.in-ecrin .brand{margin:-8px 0 6px;justify-content:flex-end}.in-ecrin .lang{min-height:30px;font-size:12px;padding:0 10px}
