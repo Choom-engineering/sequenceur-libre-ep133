@@ -241,10 +241,50 @@ $('learnBtn').onclick = () => {
   if (learn.on && !midi.ready) connectMidi();
   msg(learn.on ? 'MIDI Learn : clique un réglage (cadre pointillé), puis tourne un potard.' : 'MIDI Learn terminé.');
 };
+// ---------------------------------------------------------------- audio USB (anti-larsen)
+function outIsKo() { const o = $('audioOut'); const t = o.options[o.selectedIndex]?.text || ''; return au.isKo(t) || (!au.audio.sink && au.isKo(defaultOutLabel)); }
+let defaultOutLabel = '';
+function audioWarn() {
+  const w = $('audioWarn');
+  w.textContent = outIsKo() ? 'La sortie audio est le KO II : écoute de l\'entrée bloquée pour éviter le larsen.' : '';
+  $('monBtn').textContent = 'Écouter l\'entrée : ' + (au.audio.monitor ? 'oui' : 'non');
+  $('monBtn').classList.toggle('on', au.audio.monitor);
+}
+async function fillAudio() {
+  const { inputs, outputs } = await au.audioDevices();
+  $('audioIn').innerHTML = inputs.map(d => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Entrée')}</option>`).join('');
+  const ko = inputs.find(d => au.isKo(d.label)); if (ko) $('audioIn').value = ko.deviceId;
+  $('audioIn').hidden = false; $('monBtn').hidden = false;
+  defaultOutLabel = (outputs.find(d => d.deviceId === 'default') || outputs[0] || {}).label || '';
+  if (au.canPickOutput()) {
+    $('audioOut').innerHTML = outputs.map(d => `<option value="${d.deviceId === 'default' ? '' : esc(d.deviceId)}">${esc(d.label || 'Sortie')}</option>`).join('');
+    // Si la sortie par défaut est le KO II, on propose d'office une autre sortie.
+    if (au.isKo(defaultOutLabel)) { const other = outputs.find(d => d.deviceId !== 'default' && !au.isKo(d.label)); if (other) { $('audioOut').value = other.deviceId; await au.setOutput(other.deviceId); } }
+    $('outWrap').hidden = false;
+  }
+  audioWarn();
+}
 $('usbBtn').onclick = async () => {
-  try { await au.usbInput(); $('usbBtn').classList.add('on'); msg('Entrée USB branchée sur le master : punch FX, compresseur et limiteur s\'appliquent au son du KO II.'); }
-  catch (e) { msg('Entrée audio refusée ou indisponible. Autorise le micro et choisis le KO II comme entrée.'); }
+  try {
+    const label = await au.usbInput($('audioIn').value || undefined); await fillAudio();
+    $('usbBtn').classList.add('on');
+    msg(`Entrée « ${label} » branchée, écoute coupée. Choisis une sortie qui n'est pas le KO II, puis « Écouter l'entrée ».`);
+  } catch (e) { msg('Entrée audio refusée ou indisponible. Autorise le micro et choisis le KO II comme entrée.'); }
 };
+$('audioIn').onchange = async e => { try { await au.usbInput(e.target.value); audioWarn(); } catch (_) { msg('Impossible d\'ouvrir cette entrée.'); } };
+$('audioOut').onchange = async e => { try { await au.setOutput(e.target.value); } catch (_) { msg('Sortie audio indisponible.'); } if (outIsKo() && au.audio.monitor) au.setMonitor(false); audioWarn(); };
+$('monBtn').onclick = () => {
+  if (!au.audio.monitor && outIsKo()) { msg('Sortie audio = KO II : choisis le casque ou les haut-parleurs de l\'ordinateur avant d\'écouter l\'entrée.'); audioWarn(); return; }
+  au.setMonitor(!au.audio.monitor); audioWarn();
+  if (au.audio.monitor) msg('Écoute active. Sur le KO II, garde le réglage 510 (sampler seulement) et non 511.');
+};
+// Garde-fou : sortie saturée en continu pendant l'écoute = larsen probable, on coupe.
+let hot = 0;
+setInterval(() => {
+  if (!au.audio.monitor) { hot = 0; return; }
+  const l = au.levels(); hot = l && l.out > 97 ? hot + 1 : 0;
+  if (hot >= 8) { au.setMonitor(false); audioWarn(); msg('Larsen détecté : écoute de l\'entrée coupée. Vérifie que la sortie audio n\'est pas le KO II et que le KO II est en 510.'); hot = 0; }
+}, 100);
 $('clr').onclick = () => { S.pats[G][curPat(G)] = blankPattern(); save(); drawGrid(); };
 $('copy').onclick = () => { clip = JSON.stringify(S.pats[G][curPat(G)]); toast('Pattern copié.'); };
 $('paste').onclick = () => { if (clip) { S.pats[G][curPat(G)] = JSON.parse(clip); save(); drawGrid(); toast('Pattern collé.'); } };

@@ -85,3 +85,5 @@ details h3{font-size:15px;margin:14px 0 6px}
 #maps button{min-height:32px;margin-left:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--lcd);color:var(--lcdink);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 .toast.show{opacity:1}
+.bar.audio{margin-top:-6px}
+.warn{color:#d40f0f;font-weight:600;font-size:14px}

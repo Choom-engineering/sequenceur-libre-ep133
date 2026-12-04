@@ -4,7 +4,7 @@
 
 import { S } from './state.js';
 
-export const audio = { ready: false, usb: false };
+export const audio = { ready: false, usb: false, monitor: false, sink: '' };
 let ac, noise; const grp = []; const M = {};
 export const punchOn = new Set();
 
@@ -126,10 +126,36 @@ export function levels() {
   return { groups: grp.map(n => peak(n.an)), out: peak(M.an), gr: Math.min(100, -M.comp.reduction * 4) };
 }
 
-// Entrée audio USB (le KO II choisi comme micro) vers la chaîne master.
+// Entrée audio USB (le KO II) vers la chaîne master.
+// Anti-larsen : l'entrée arrive coupée (écoute désactivée). On l'écoute seulement
+// quand la sortie de l'ordinateur n'est PAS le KO II, sinon la boucle se ferme :
+// KO II → app → sortie USB du KO II → KO II → app…
+const KO = /ep-?133|ep–133|k\.?o\.? ?ii/i;
+let usbSrc = null, usbStream = null;
+export const isKo = label => KO.test(label || '');
 export async function usbInput(deviceId) {
   initAudio();
-  const st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 } });
-  ac.createMediaStreamSource(st).connect(M.in);
+  if (usbStream) usbStream.getTracks().forEach(t => t.stop());
+  if (usbSrc) usbSrc.disconnect();
+  usbStream = await navigator.mediaDevices.getUserMedia({ audio: {
+    deviceId: deviceId ? { exact: deviceId } : undefined,
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 } });
+  if (!M.usb) { M.usb = ac.createGain(); M.usb.connect(M.in); }
+  M.usb.gain.value = 0; audio.monitor = false;
+  usbSrc = ac.createMediaStreamSource(usbStream); usbSrc.connect(M.usb);
   audio.usb = true;
+  return usbStream.getAudioTracks()[0]?.label || '';
+}
+export function setMonitor(on) {
+  if (!M.usb) return false;
+  audio.monitor = !!on;
+  M.usb.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .01);
+  return audio.monitor;
+}
+// Choix de la sortie audio de l'app (Chrome 110+ : AudioContext.setSinkId).
+export const canPickOutput = () => typeof (window.AudioContext && AudioContext.prototype.setSinkId) === 'function';
+export async function setOutput(id) { initAudio(); if (ac.setSinkId) await ac.setSinkId(id || ''); audio.sink = id || ''; }
+export async function audioDevices() {
+  const l = await navigator.mediaDevices.enumerateDevices();
+  return { inputs: l.filter(d => d.kind === 'audioinput'), outputs: l.filter(d => d.kind === 'audiooutput') };
 }
