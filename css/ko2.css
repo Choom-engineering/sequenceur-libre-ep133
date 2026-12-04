@@ -7,13 +7,13 @@
 --key:#f1f1ee;--acc:#ff4f12;--acc2:#d33c06;--lcd:#120806;--lcdink:#ff6a2a;--line:#b3b3ad}
 :root[data-theme=dark]{--bg:#151514}:root[data-theme=light]{--bg:#8f8f8a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 'Space Mono',ui-monospace,monospace;overflow-x:clip}
 .dev{max-width:1240px;margin:clamp(8px,2vw,28px) auto;background:var(--body);border-radius:22px;padding:clamp(14px,2.4vw,30px);box-shadow:0 1px 0 #fff4 inset,0 18px 40px #0004}
 h1{font-size:clamp(22px,3vw,34px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
 h2{font-size:17px;margin:0 0 10px;font-weight:800}
 .sub{color:var(--mute);margin:4px 0 0;font-size:14px}
 .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:center}
-.lcd{background:var(--lcd);color:var(--lcdink);border-radius:10px;padding:12px 16px;font-family:'Share Tech Mono',monospace;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;box-shadow:inset 0 2px 8px #000a}
+.lcd{background:var(--lcd);color:var(--lcdink);border-radius:10px;padding:12px 16px;font-family:'Space Mono',monospace;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;box-shadow:inset 0 2px 8px #000a}
 .lcd b{display:block;font-size:clamp(20px,3vw,30px);font-weight:400;line-height:1.1;white-space:nowrap}
 .lcd span{font-size:13px;opacity:.65}
 .lcd .msg{grid-column:1/-1;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -31,13 +31,13 @@ label.f{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)
 .card{background:var(--panel);border-radius:14px;padding:14px}
 .groups,.pats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .pats{grid-template-columns:repeat(8,minmax(0,1fr))}
-.pats button{padding:0;font-family:'Share Tech Mono',monospace}
+.pats button{padding:0;font-family:'Space Mono',monospace}
 .pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pad{aspect-ratio:1.15;background:var(--pad);color:var(--padink);border-radius:12px;font-size:22px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 0 #000a;user-select:none;touch-action:manipulation}
 .pad small{font-size:12px;font-weight:400;opacity:.7}
 .pad.sel{outline:3px solid var(--acc);outline-offset:-3px}
 .pad.hit{background:var(--acc)}
-.grid{display:grid;grid-template-columns:76px repeat(16,minmax(0,1fr));gap:3px;overflow-x:auto}
+.grid{display:grid;grid-template-columns:100px repeat(16,minmax(0,1fr));gap:3px;overflow-x:auto}
 .grid .lab{font-size:13px;color:var(--mute);display:flex;align-items:center;white-space:nowrap;overflow:hidden;cursor:pointer}
 .grid .lab.sel{color:var(--acc2);font-weight:800}
 .st{height:26px;border-radius:5px;background:var(--key);cursor:pointer;border:0;padding:0;min-height:0;box-shadow:none}
@@ -48,12 +48,12 @@ label.f{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
 .scenes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
-.scenes button{padding:0;font-family:'Share Tech Mono',monospace}
+.scenes button{padding:0;font-family:'Space Mono',monospace}
 .sceneed{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .song{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
 .song li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .song li.now select:first-of-type{outline:2px solid var(--acc)}
-.song .n{width:26px;font-family:'Share Tech Mono',monospace;color:var(--mute)}
+.song .n{width:26px;font-family:'Space Mono',monospace;color:var(--mute)}
 .mix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr);gap:10px;margin-top:18px}
 .strip{background:var(--panel);border-radius:14px;padding:12px;display:grid;gap:6px;align-content:start}
 .strip h3{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center}
@@ -72,7 +72,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:28px}
 details{margin-top:18px;background:var(--panel);border-radius:14px;padding:12px 16px}
 summary{cursor:pointer;font-weight:800;min-height:32px}
 details p,details li{max-width:75ch}
-textarea{width:100%;min-height:120px;font:13px/1.4 'Share Tech Mono',monospace;border-radius:10px;border:1px solid var(--line);background:var(--key);color:var(--ink);padding:8px}
+textarea{width:100%;min-height:120px;font:13px/1.4 'Space Mono',monospace;border-radius:10px;border:1px solid var(--line);background:var(--key);color:var(--ink);padding:8px}
 @media(max-width:900px){.main,.row2,.top{grid-template-columns:minmax(0,1fr)}.mix{grid-template-columns:repeat(2,minmax(0,1fr))}.mix .strip.m{grid-column:1/-1}.punch{grid-template-columns:repeat(5,minmax(0,1fr))}.punch .xy{grid-column:1/-1;grid-row:auto}}
 @media(max-width:600px){.grid{grid-template-columns:52px repeat(16,minmax(16px,1fr))}.lcd{grid-template-columns:repeat(2,minmax(0,1fr))}.scenes{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
@@ -91,7 +91,7 @@ details h3{font-size:15px;margin:14px 0 6px}
 
 /* ---------- façade façon sampler de poche ---------- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:14px}
+.brand{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 22px;margin-bottom:16px}
 .brand .sub{margin:0}
 .dev{background:linear-gradient(180deg,#e3e3df,#d3d3cf);position:relative}
 .dev::before,.dev::after{content:"";position:absolute;top:12px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f4f4f2,#9a9a95 70%);box-shadow:inset 0 0 0 1px #8b8b86}
@@ -107,7 +107,7 @@ details h3{font-size:15px;margin:14px 0 6px}
 .knob .cap{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4a47,#1f1f1d 70%);box-shadow:0 3px 6px #0007,inset 0 1px 0 #6a6a66;transform:rotate(var(--a))}
 .knob .cap::after{content:"";position:absolute;left:50%;top:5px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:#f2f2ee}
 .knob span{position:absolute;bottom:-20px;font-weight:800;font-size:13px}
-.knob output{position:absolute;top:-18px;font:12px 'Share Tech Mono',monospace;color:var(--mute)}
+.knob output{position:absolute;top:-18px;font:12px 'Space Mono',monospace;color:var(--mute)}
 .knob:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
 .knob.turn .cap{box-shadow:0 1px 3px #0007,inset 0 1px 0 #6a6a66}
 .grille{flex:1;align-self:stretch;min-height:64px;border-radius:10px;background:radial-gradient(circle,#3a3a37 1.6px,transparent 2.2px) 0 0/9px 9px,#c2c2bd;box-shadow:inset 0 1px 2px #0003}
@@ -117,7 +117,7 @@ details h3{font-size:15px;margin:14px 0 6px}
 .k.on{background:#2b2b29;color:var(--acc);box-shadow:0 4px 0 #111,inset 0 0 0 2px var(--acc)}
 .k.rec{color:#ff3b2f}.k.rec.on{background:#c41a12;color:#fff;box-shadow:0 4px 0 #6d0c08}
 .k.wide{flex:1.4}
-.midiin{margin:0;font:12px 'Share Tech Mono',monospace;color:var(--mute);min-height:1em}
+.midiin{margin:0;font:12px 'Space Mono',monospace;color:var(--mute);min-height:1em}
 .dright .groups button{background:#2b2b29;color:#f2f2ee;box-shadow:0 4px 0 #111;font-weight:800;min-height:48px;position:relative}
 .dright .groups button.on{color:var(--acc)}
 .dright .groups button.on::after{content:"";position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
@@ -144,4 +144,16 @@ details h3{font-size:15px;margin:14px 0 6px}
 @media(max-width:600px){.punch{grid-template-columns:repeat(2,minmax(0,1fr))}.knob{width:64px;height:64px}.knob .cap{width:46px;height:46px}}
 @media(prefers-reduced-motion:reduce){.pad,.pk{transition:none}}
 .dleft .punch{margin-top:4px;gap:7px}.dleft .pk{min-height:58px;font-size:14px}.dleft .pk small{font-size:11px;text-align:center;line-height:1.2;padding:0 4px}
-.pk em{position:absolute;top:6px;left:9px;font:11px 'Share Tech Mono',monospace;opacity:.55;font-style:normal}
+.pk em{position:absolute;top:6px;left:9px;font:11px 'Space Mono',monospace;opacity:.55;font-style:normal}
+
+/* identité CHOOM-133 */
+body{font-size:14px;letter-spacing:-.01em}
+h1{font-weight:700;letter-spacing:-.04em;font-size:clamp(24px,3.4vw,40px)}
+.logo .jp{margin:2px 0 0;color:var(--acc);font:700 clamp(13px,1.4vw,16px)/1.2 'Space Mono','Hiragino Sans','Noto Sans JP',sans-serif;letter-spacing:.08em}
+.brand .sub{flex:1 1 320px;font-size:13px;max-width:62ch}
+.lang{margin-left:auto;min-height:40px;padding:0 14px;background:#2b2b29;color:#f2f2ee;box-shadow:0 3px 0 #111;font-weight:700}
+button,select,input[type=number]{font-family:'Space Mono',monospace;font-size:14px}
+.pad b{font-weight:700}.pad small{font-size:11px}
+.pk{font-weight:700}.k{font-weight:700;font-size:14px}
+.screen{background:#07090b}
+[hidden]{display:none!important}

@@ -1,0 +1,128 @@
+// Langue de l'interface : anglais par défaut, français au choix (bouton EN/FR).
+// Le code et le HTML sont écrits en français ; en anglais, une couche traduit
+// au vol chaque texte affiché (nœuds texte, title, aria-label, placeholder),
+// y compris ceux que l'app réécrit pendant qu'elle tourne.
+
+const KEY = 'ko2.lang';
+export let lang = (() => { try { return localStorage.getItem(KEY) || 'en'; } catch (e) { return 'en'; } })();
+
+// Phrases exactes
+const D = {
+  'Séquenceur libre EP-133': 'KO II CHOOM-133', 'Façade': 'Front panel',
+  'Gratuit et communautaire. Pilote le KO II en MIDI, chaîne les scènes en mode song, mixe avec compresseur et limiteur.': 'Free and community-made. Drives the KO II over MIDI, chains scenes in song mode, mixes with compressor and limiter.',
+  'SCÈNE': 'SCENE', 'PAS': 'STEP', 'Appuie sur Lecture (ou Espace). Moteur interne actif.': 'Press Play (or Space). Internal engine on.',
+  'MIDI reçu : rien': 'MIDI in: nothing', 'Effet X du KO II (CC12)': 'KO II effect X (CC12)', 'Effet Y du KO II (CC13)': 'KO II effect Y (CC13)',
+  '▶ Lecture': '▶ Play', '■ Stop': '■ Stop', 'Mode : Pattern': 'Mode: Pattern', 'Mode : Song': 'Mode: Song', 'Son': 'Sound', 'Interne': 'Internal', 'Les deux': 'Both',
+  'Activer le MIDI': 'Enable MIDI', 'Sortie MIDI vers le KO II': 'MIDI out to the KO II', 'Sortie MIDI': 'MIDI out', 'Entrée MIDI depuis le KO II': 'MIDI in from the KO II', 'Entrée MIDI': 'MIDI in',
+  'Canal': 'Channel', 'Horloge': 'Clock', 'maître': 'master', 'esclave': 'slave',
+  "Envoie Start/Stop, la position et l'horloge : le KO II démarre et s'arrête avec l'app (réglage 101 sur le KO II)": 'Sends Start/Stop, position and clock: the KO II starts and stops with the app (setting 101 on the KO II)',
+  'Lancer le KO II': 'Start the KO II', "À l'arrêt, l'horloge continue de partir au tempo : le KO II reste calé (punch FX)": 'When stopped, clock keeps running at tempo: the KO II stays in sync (punch FX)',
+  'Horloge continue': 'Always-on clock', 'Décalage ms': 'Offset ms',
+  "Pendant la lecture, les pads frappés sur le KO II s'écrivent au pas courant, sans Rec, et la vue suit le groupe joué": 'While playing, pads hit on the KO II are written at the current step, without Rec, and the view follows the group played',
+  'Pads du KO II → grille': 'KO II pads → grid', 'Entrée audio USB': 'USB audio in', 'Entrée audio': 'Audio input',
+  "Écouter l'entrée : non": 'Monitor input: off', "Écouter l'entrée : oui": 'Monitor input: on', '🎧 Mode casque': '🎧 Headphones', 'Sortie audio': 'Audio out',
+  'Grille': 'Grid', 'Clic : pose ou retire un pas. Maj+clic : accent. Alt+clic : note douce. Dernières lignes : automation des punch FX et des paramètres X/Y du KO II (CC12/CC13) pour la scène en cours.': 'Click: set or clear a step. Shift+click: accent. Alt+click: soft note. Last rows: punch FX and KO II X/Y (CC12/CC13) automation for the current scene.',
+  'Effacer pattern': 'Clear pattern', 'Copier': 'Copy', 'Coller': 'Paste', 'Effacer automation': 'Clear automation', 'Scènes': 'Scenes',
+  'Une scène associe un pattern par groupe. En mode Pattern, le changement de scène tombe à la fin de la mesure.': 'A scene picks one pattern per group. In Pattern mode, scene changes land at the end of the bar.',
+  '+ Ajouter une ligne': '+ Add a row', 'Boucler le song': 'Loop song', 'Projet, liaisons MIDI et réglages du KO II': 'Project, MIDI mappings and KO II settings',
+  'Exporter (JSON)': 'Export (JSON)', 'Importer': 'Import', 'Projet démo': 'Demo project', 'Projet JSON': 'Project JSON',
+  'Le projet exporté apparaît ici. Colle un projet puis clique Importer.': 'The exported project shows here. Paste a project, then click Import.',
+  'Liaisons MIDI Learn': 'MIDI Learn mappings', 'Réglages à faire sur le KO II (SHIFT + SYSTEM)': 'Settings on the KO II (SHIFT + SYSTEM)',
+  'Canal :': 'Channel:', '111 (canal 1) ou 110 (Omni). Notes 36–47 groupe A, 48–59 B, 60–71 C, 72–83 D.': '111 (channel 1) or 110 (Omni). Notes 36–47 group A, 48–59 B, 60–71 C, 72–83 D.',
+  'Horloge :': 'Clock:', "101 (entrée) quand l'app est maître, 102 (sortie) quand elle est esclave.": '101 (in) when the app is master, 102 (out) when it is slave.',
+  'Effets de séquenceur (touches 7, 8, 9, 0) :': 'Sequencer FX (keys 7, 8, 9, 0):',
+  "beat repeat, stutter de notes, pitch aléatoire (pitch bend) et pad aléatoire. Ils remplacent les punch FX du KO II qui agissent sur son propre séquenceur (1, « . », « 0 », ENTER), muets quand les notes viennent de l'app.": "beat repeat, note stutter, random pitch (pitch bend) and random pad. They stand in for the KO II punch FX that work on its own sequencer (1, “.”, “0”, ENTER), which stay silent when notes come from the app.",
+  'Punch FX du KO II :': 'KO II punch FX:',
+  "ils ne marchent que quand le séquenceur du KO II tourne. Avec « Lancer le KO II » coché et le réglage 101, Lecture dans l'app lance aussi le KO II. En esclave (réglage 102), Play sur le KO II lance l'app. CC12/CC13 pilotent X/Y de l'effet.": 'they only work while the KO II sequencer runs. With “Start the KO II” ticked and setting 101, Play in the app also starts the KO II. As slave (setting 102), Play on the KO II starts the app. CC12/CC13 drive the effect X/Y.',
+  'Anti-larsen :': 'Feedback guard:',
+  "l'entrée USB arrive coupée. Pour l'écouter dans l'app, la sortie audio doit être le casque ou les haut-parleurs de l'ordinateur, jamais le KO II. Sur le KO II, garde le réglage 510 (sampler seulement) et non 511.": 'the USB input starts muted. To monitor it in the app, the audio output must be the computer headphones or speakers, never the KO II. On the KO II, keep setting 510 (sampler only), not 511.',
+  'USB audio :': 'USB audio:', 'un seul flux stéréo. Le mixage piste par piste passe par le moteur interne ou par la capture de stems (à venir).': 'a single stereo stream. Per-track mixing goes through the internal engine or stem capture (coming).',
+  // groupes, sons, effets, mixeur
+  'Batterie': 'Drums', 'Percus': 'Perc', 'Basse': 'Bass', 'Clavier': 'Keys',
+  'Caisse': 'Snare', 'Charley': 'Hat', 'Ch. ouv.': 'Open hat', 'Tom bas': 'Low tom', 'Tom haut': 'High tom', 'Cloche': 'Cowbell',
+  'Passe-bas': 'Low-pass', 'Passe-haut': 'High-pass', 'Écho 3/16': 'Echo 3/16', 'Réverb': 'Reverb', 'Stutter notes': 'Note stutter', 'Pitch aléatoire': 'Random pitch', 'Pad aléatoire': 'Random pad',
+  'Volume': 'Volume', 'Filtre': 'Filter', 'Délai': 'Delay', 'Seuil comp.': 'Comp. threshold', 'Attaque': 'Attack', 'Relâche': 'Release', 'Gain': 'Gain', 'Plafond limiteur': 'Limiter ceiling',
+  'Réduction de gain (comp.)': 'Gain reduction (comp.)', 'Sortie': 'Output', 'Retirer': 'Remove', 'Monter': 'Move up', 'Supprimer': 'Delete', 'Scène': 'Scene',
+  'Song vide. Ajoute une ligne.': 'Empty song. Add a row.', 'Aucune liaison. Clique « MIDI Learn », puis un réglage, puis tourne un potard.': 'No mappings. Click “MIDI Learn”, then a control, then turn a knob.',
+  // messages
+  'Fin du song.': 'End of song.', 'En attente du Play du KO II (horloge esclave, réglage 102 sur le KO II).': 'Waiting for Play on the KO II (slave clock, setting 102 on the KO II).',
+  'Lecture du song.': 'Playing song.', 'Lecture de la scène en boucle.': 'Looping the scene.',
+  "Lecture : Start envoyé au KO II. S'il ne démarre pas, règle son horloge sur 101 (SHIFT + SYSTEM).": "Playing: Start sent to the KO II. If it doesn't start, set its clock to 101 (SHIFT + SYSTEM).",
+  "Lecture du song : Start envoyé au KO II. S'il ne démarre pas, règle son horloge sur 101 (SHIFT + SYSTEM).": "Playing song: Start sent to the KO II. If it doesn't start, set its clock to 101 (SHIFT + SYSTEM).",
+  'Aucun appareil MIDI. Branche le KO II en USB.': 'No MIDI device. Plug the KO II in over USB.',
+  "Les pads joués sur le KO II s'écrivent dans la grille pendant la lecture.": 'Pads played on the KO II are written to the grid while playing.',
+  'Pads du KO II : affichage seulement (Rec pour enregistrer).': 'KO II pads: display only (Rec to record).',
+  'Enregistrement : joue les pads, les punch FX ou les curseurs X/Y.': 'Recording: play the pads, punch FX or the X/Y knobs.', 'Enregistrement arrêté.': 'Recording stopped.',
+  'Esclave : règle le KO II sur horloge en sortie (102) et choisis son entrée MIDI.': 'Slave: set the KO II clock to out (102) and pick its MIDI input.',
+  'Maître : règle le KO II sur horloge en entrée (101).': 'Master: set the KO II clock to in (101).',
+  'MIDI Learn : clique un réglage (cadre pointillé), puis tourne un potard.': 'MIDI Learn: click a control (dashed frame), then turn a knob.', 'MIDI Learn terminé.': 'MIDI Learn done.',
+  "La sortie audio est le KO II : écoute de l'entrée bloquée pour éviter le larsen.": 'Audio output is the KO II: input monitoring blocked to avoid feedback.',
+  "Clique d'abord « Entrée audio USB » pour autoriser l'audio.": 'Click “USB audio in” first to allow audio.',
+  'Aucun casque nommé trouvé : sortie système choisie. Branche le casque, il sera pris automatiquement (sur Mac, la prise jack passe par la sortie intégrée).': 'No named headphones found: system output selected. Plug in your headphones and they will be used (on a Mac, the jack goes through the built-in output).',
+  'Entrée audio refusée ou indisponible. Autorise le micro et choisis le KO II comme entrée.': 'Audio input refused or unavailable. Allow the microphone and pick the KO II as input.',
+  "Impossible d'ouvrir cette entrée.": "Can't open this input.", 'Sortie audio indisponible.': 'Audio output unavailable.',
+  "Sortie audio = KO II : choisis le casque ou les haut-parleurs de l'ordinateur avant d'écouter l'entrée.": 'Audio output = KO II: pick the computer headphones or speakers before monitoring the input.',
+  'Écoute active. Sur le KO II, garde le réglage 510 (sampler seulement) et non 511.': 'Monitoring on. On the KO II, keep setting 510 (sampler only), not 511.',
+  "Larsen détecté : écoute de l'entrée coupée. Vérifie que la sortie audio n'est pas le KO II et que le KO II est en 510.": 'Feedback detected: input monitoring muted. Check that the audio output is not the KO II and the KO II is on 510.',
+  'Pattern copié.': 'Pattern copied.', 'Pattern collé.': 'Pattern pasted.', 'Projet copié.': 'Project copied.', 'Projet importé.': 'Project imported.', 'JSON invalide.': 'Invalid JSON.', 'Projet démo rechargé.': 'Demo project reloaded.',
+  'Tempo': 'Tempo',
+  'Ce navigateur ne gère pas Web MIDI. Utilise Chrome, Edge ou Firefox.': "This browser doesn't support Web MIDI. Use Chrome, Edge or Firefox.",
+};
+const W = { volume: 'volume', filtre: 'filter', 'délai': 'delay', 'réverb': 'reverb', seuil: 'threshold', ratio: 'ratio', attaque: 'attack', 'relâche': 'release', gain: 'gain', plafond: 'ceiling' };
+// Phrases à variables
+const R = [
+  [/^Groupe (\w) · (.+) · pattern (\d+) · scène (\d+)$/, (m, g, d, p, s) => `Group ${g} · ${tr(d)} · pattern ${p} · scene ${s}`],
+  [/^Scène (\d+)$/, (m, n) => `Scene ${n}`],
+  [/^Scène (\d+) en attente \(fin de mesure\)\.$/, (m, n) => `Scene ${n} queued (end of bar).`],
+  [/^Scène (\d+)\.$/, (m, n) => `Scene ${n}.`],
+  [/^MIDI prêt : (\d+) sortie\(s\)\. (.*)$/, (m, n, r) => `MIDI ready: ${n} output(s). ${r === 'KO II trouvé.' ? 'KO II found.' : 'Pick the KO II output.'}`],
+  [/^MIDI reçu : (.*)$/, (m, r) => 'MIDI in: ' + r.replace('canal', 'channel').replace('vél', 'vel').replace('rien', 'nothing')],
+  [/^Tourne un potard pour : (.*)$/, (m, r) => `Turn a knob for: ${tr(r)}`],
+  [/^Entrée « (.*) » branchée, écoute coupée\..*$/, (m, l) => `Input “${l}” connected, monitoring muted. Pick an output that isn't the KO II, then “Monitor input”.`],
+  [/^Mode casque : sortie « (.*) »\.$/, (m, l) => `Headphones: output “${l}”.`],
+  [/^Sortie système(.*)$/, (m, r) => 'System output' + r],
+  [/^(.+) · touche (\S+)( · effet de séquenceur)?$/, (m, d, k, s) => `${tr(d)} · key ${k}${s ? ' · sequencer FX' : ''}`],
+  [/^Pad (\S) pas (\d+)$/, (m, p, s) => `Pad ${p} step ${s}`],
+  [/^Punch FX pas (\d+)$/, (m, s) => `Punch FX step ${s}`],
+  [/^CC (\w) pas (\d+)$/, (m, k, s) => `CC ${k} step ${s}`],
+  [/^(\S) (.+)$/, (m, a, b) => D[b] ? `${a} ${D[b]}` : null],          // « 3 Caisse » dans la grille
+  [/^([A-D]) (volume|filtre|délai|réverb|mute|solo)$/, (m, g, w) => `${g} ${W[w] || w}`],
+  [/^Master (\S+)$/, (m, w) => `Master ${W[w] || w}`],
+  [/^KO II effet ([XY])$/, (m, k) => `KO II effect ${k}`],
+  [/^(.+) ← CC (\d+)$/, (m, l, c) => `${tr(l)} ← CC ${c}`],
+  [/^Accès MIDI refusé : (.*)$/, (m, r) => `MIDI access refused: ${r}`],
+  [/^MIDI bloqué pour ce site.*$/, () => 'MIDI blocked for this site: click the icon left of the address bar, allow “MIDI devices”, then reload.'],
+];
+
+export function tr(s) {
+  if (lang !== 'en' || !s) return s;
+  const k = s.trim(); if (!k) return s;
+  if (D[k] != null) return s.replace(k, D[k]);
+  for (const [re, f] of R) { const m = k.match(re); if (m) { const r = f(...m); if (r != null) return s.replace(k, r); } }
+  return s;
+}
+
+const ATTRS = ['title', 'aria-label', 'placeholder'];
+function translateNode(n) {
+  if (n.nodeType === 3) { const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; return; }
+  if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.tagName === 'TEXTAREA') return;
+  for (const a of ATTRS) if (n.hasAttribute(a)) { const v = n.getAttribute(a), t = tr(v); if (t !== v) n.setAttribute(a, t); }
+  for (const c of n.childNodes) translateNode(c);
+}
+
+export function initI18n() {
+  document.documentElement.lang = lang;
+  const b = document.getElementById('langBtn');
+  if (b) { b.textContent = lang === 'en' ? 'FR' : 'EN'; b.title = lang === 'en' ? 'Passer en français' : 'Switch to English';
+    b.onclick = () => { try { localStorage.setItem(KEY, lang === 'en' ? 'fr' : 'en'); } catch (e) {} location.reload(); }; }
+  if (lang !== 'en') return;
+  document.title = tr(document.title);
+  translateNode(document.body);
+  new MutationObserver(list => {
+    for (const m of list) {
+      if (m.type === 'characterData') translateNode(m.target);
+      else if (m.type === 'attributes') translateNode(m.target);
+      else for (const n of m.addedNodes) translateNode(n);
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}

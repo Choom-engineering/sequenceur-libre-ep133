@@ -1,4 +1,8 @@
-# Séquenceur libre pour EP-133 K.O. II
+# KO II CHOOM-133
+
+_ノックアウト II チューム-133_ · séquenceur libre pour EP-133 K.O. II
+
+Interface en anglais par défaut, en français avec le bouton FR.
 
 Séquenceur web **gratuit et communautaire** pour le sampler EP-133 K.O. II, en Web MIDI. Il reprend la structure de SQZ (modules MIDI, ordonnanceur cadencé par un Worker, horloge maître/esclave, MIDI Learn, fiche machine), en version libre et dédiée au KO II.
 

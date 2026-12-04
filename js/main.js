@@ -6,6 +6,7 @@ import * as au from './audio.js';
 import { transport as T, play, stop, trigger, sendXY, nearestStep, markStep, autoFx, heldFx, setClockIn } from './scheduler.js';
 import { initDisplay, setGroup } from './display.js';
 import { initKnobs } from './knob.js';
+import { initI18n } from './i18n.js';
 import { learn, bind, unbind, findMappings, mappings } from './learn.js';
 
 const $ = id => document.getElementById(id);
@@ -331,4 +332,4 @@ $('imp').onclick = () => { try { const n = JSON.parse($('json').value); if (!n.p
 $('reset').onclick = () => { replace(demo()); drawAll(); au.applyMix(); au.applyMaster(); toast('Projet démo rechargé.'); };
 
 T.scene = T.nextScene = 0;
-drawAll(); meters(); initDisplay($('led')); initKnobs();
+drawAll(); meters(); initDisplay($('led')); initKnobs(); initI18n();

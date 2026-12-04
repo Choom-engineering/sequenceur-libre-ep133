@@ -75,21 +75,25 @@ function frame(now) {
   draw();
 }
 
-const ON = ['rgba(255,80,20,.10)', 'rgba(255,90,30,.38)', 'rgba(255,110,40,.7)', '#ff6a2a'];
+const ON = ['rgba(225,236,255,.07)', 'rgba(225,236,255,.30)', 'rgba(232,240,255,.62)', '#f6f9ff'];   // blanc phosphore
 function draw() {
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
   const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  cx.fillStyle = '#120806'; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = '#07090b'; cx.fillRect(0, 0, W, H);
   const p = Math.min(W / COLS, H / ROWS), ox = (W - p * COLS) / 2, oy = (H - p * ROWS) / 2, rad = p * .36;
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
     const v = dots[y * COLS + x], cxp = ox + x * p + p / 2, cyp = oy + y * p + p / 2;
     cx.beginPath(); cx.arc(cxp, cyp, rad, 0, 6.2832);
     cx.fillStyle = ON[v];
-    if (v === 3) { cx.shadowColor = '#ff4a10'; cx.shadowBlur = p * 1.2; } else cx.shadowBlur = 0;
+    if (v === 3) { cx.shadowColor = 'rgba(190,215,255,.95)'; cx.shadowBlur = p * 1.4; } else cx.shadowBlur = 0;
     cx.fill();
   }
   cx.shadowBlur = 0;
+  // halo du verre : léger voile lumineux comme un tube phosphore
+  const g = cx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * .6);
+  g.addColorStop(0, 'rgba(200,220,255,.07)'); g.addColorStop(1, 'rgba(200,220,255,0)');
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
 }
 
 export function initDisplay(canvas) {
