@@ -160,3 +160,79 @@ export async function audioDevices() {
   const l = await navigator.mediaDevices.enumerateDevices();
   return { inputs: l.filter(d => d.kind === 'audioinput'), outputs: l.filter(d => d.kind === 'audiooutput') };
 }
+
+// ---------------------------------------------------------------- enregistrement
+// Un AudioWorklet « tap » recopie le signal d'un nœud, bloc par bloc, sans le modifier.
+let tapReady = null;
+function loadTap() {
+  if (!tapReady) {
+    const code = `class Tap extends AudioWorkletProcessor{constructor(){super();this.on=true;this.port.onmessage=e=>{this.on=false;this.port.postMessage('done')}}
+process(i){if(!this.on)return true;const c=i[0];if(c&&c.length){this.port.postMessage([c[0].slice(0),(c[1]||c[0]).slice(0)])}else{const z=new Float32Array(128);this.port.postMessage([z,z])}return true}}
+registerProcessor('tap',Tap);`;
+    tapReady = ac.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+  }
+  return tapReady;
+}
+// Source à enregistrer : 'mix' (sortie master), 'usb' (entrée du KO II, avant écoute), ou 'g0'…'g3' (groupe interne, avant effets).
+function sourceNode(src) {
+  if (src === 'mix') return M.out;
+  if (src === 'usb') return usbSrc;
+  return grp[+src.slice(1)].in;
+}
+export async function startRecording(src) {
+  initAudio(); await loadTap();
+  const node = sourceNode(src);
+  if (!node) throw new Error(src === 'usb' ? 'no-usb' : 'no-source');
+  const tap = new AudioWorkletNode(ac, 'tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
+  const sink = ac.createGain(); sink.gain.value = 0;
+  const L = [], R = []; let frames = 0;
+  let flushed = null;
+  tap.port.onmessage = e => { if (e.data === 'done') { flushed?.(); return; } L.push(e.data[0]); R.push(e.data[1]); frames += e.data[0].length; };
+  node.connect(tap); tap.connect(sink).connect(ac.destination);
+  const startedAt = ac.currentTime;
+  return {
+    startedAt,
+    // Arrêt : on attend que tous les blocs déjà envoyés par le worklet soient arrivés.
+    async stop() {
+      await new Promise(r => { flushed = r; tap.port.postMessage('stop'); setTimeout(r, 2000); });
+      try { node.disconnect(tap); } catch (e) {} tap.disconnect(); sink.disconnect();
+      const buf = ac.createBuffer(2, Math.max(1, frames), ac.sampleRate);
+      const l = buf.getChannelData(0), r = buf.getChannelData(1); let o = 0;
+      for (let k = 0; k < L.length; k++) { l.set(L[k], o); r.set(R[k], o); o += L[k].length; }
+      return buf;
+    },
+  };
+}
+// WAV 16 bits stéréo
+export function toWav(buf) {
+  const n = buf.length, sr = buf.sampleRate, data = new DataView(new ArrayBuffer(44 + n * 4));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) data.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); data.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); data.setUint32(16, 16, true);
+  data.setUint16(20, 1, true); data.setUint16(22, 2, true); data.setUint32(24, sr, true); data.setUint32(28, sr * 4, true);
+  data.setUint16(32, 4, true); data.setUint16(34, 16, true); w(36, 'data'); data.setUint32(40, n * 4, true);
+  const l = buf.getChannelData(0), r = buf.getChannelData(1);
+  for (let i = 0, o = 44; i < n; i++, o += 4) {
+    data.setInt16(o, Math.max(-1, Math.min(1, l[i])) * 32767, true);
+    data.setInt16(o + 2, Math.max(-1, Math.min(1, r[i])) * 32767, true);
+  }
+  return new Blob([data], { type: 'audio/wav' });
+}
+
+// ---------------------------------------------------------------- stems
+// Quatre pistes enregistrées (une par groupe) rejouées dans les tranches A à D :
+// filtre, délai, réverb, mute/solo et la chaîne master s'appliquent au son du KO II.
+export const stems = { bufs: [null, null, null, null], loop: false, trim: 0, len: 0 };
+let stemSrc = [];
+export const hasStems = () => stems.bufs.some(Boolean);
+export function playStems(atCtx) {
+  stopStems(); if (!ac) return;
+  stemSrc = stems.bufs.map((b, g) => {
+    if (!b) return null;
+    const s = ac.createBufferSource(); s.buffer = b; s.loop = stems.loop;
+    if (stems.loop) { s.loopStart = stems.trim; s.loopEnd = Math.min(b.duration, stems.trim + stems.len); }
+    s.connect(grp[g].in); s.start(Math.max(atCtx, ac.currentTime), Math.min(stems.trim, b.duration - .01));
+    return s;
+  });
+}
+export function stopStems() { for (const s of stemSrc) if (s) try { s.stop(); s.disconnect(); } catch (e) {} stemSrc = []; }
+export const ctxTime = () => ac ? ac.currentTime : 0;

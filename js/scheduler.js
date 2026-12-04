@@ -28,9 +28,10 @@ const curPat = g => S.scenes[transport.scene].p[g];
 function audible(g) { const solo = S.mix.some(m => m.solo), m = S.mix[g]; return !m.mute && (!solo || m.solo); }
 
 // Joue un pad : moteur interne, KO II en MIDI, ou les deux.
-export function trigger(g, i, vel, atMs, semi = 0, len = .9) {
-  if (S.engine !== 'midi') au.playPad(g, i, vel, au.perfToCtx(atMs), semi);
-  if (S.engine !== 'int' && transport.outId && audible(g)) {
+export function trigger(g, i, vel, atMs, semi = 0, len = .9, force = false) {
+  if (S.engine === 'stems' && !force) return;   // en mode stems, ce sont les pistes enregistrées qui jouent
+  if (S.engine !== 'midi' && S.engine !== 'stems') au.playPad(g, i, vel, au.perfToCtx(atMs), semi);
+  if ((S.engine === 'midi' || S.engine === 'both') && transport.outId && audible(g)) {
     const note = 36 + g * 12 + i, when = atMs + (S.offsetMs || 0);
     send(transport.outId, MSG.noteOn(S.ch, note, vel), when);
     send(transport.outId, MSG.noteOff(S.ch, note), when + stepMs() * len);
@@ -48,12 +49,18 @@ function punchAuto(i, on, ms) {
   });
 }
 
-function barStart() {
+// Fin programmée : on arrête d'ordonnancer tout de suite, mais le Stop tombe pile à la fin de la dernière mesure.
+function endAt(ms) {
+  transport.playing = false; transport.endMs = ms;
+  at(ms, () => { stop(true); transport.onEnd?.(); });
+}
+function barStart(atMs) {
   const t = transport;
+  if (t.limit != null && t.started && --t.limit <= 0) { endAt(atMs); return false; }   // prise d'un nombre de mesures donné
   if (t.songMode && S.song.length) {
     if (t.started && ++t.songRep >= S.song[t.songPos].r) {
       t.songRep = 0; t.songPos++;
-      if (t.songPos >= S.song.length) { if (S.loop) t.songPos = 0; else { stop(); t.onEnd?.(); return false; } }
+      if (t.songPos >= S.song.length) { if (S.loop) t.songPos = 0; else { endAt(atMs); return false; } }
     }
     t.scene = S.song[Math.min(t.songPos, S.song.length - 1)].s;
   } else t.scene = t.nextScene;
@@ -79,7 +86,7 @@ function playStep(st, atMs) {
       const v = pat[i][src]; if (!v) continue;
       const pad = swap ? Math.floor(Math.random() * 12) : i;
       const semi = pitch ? Math.round(Math.random() * 14 - 7) : 0;
-      if (pitch && transport.outId && S.engine !== 'int') { send(transport.outId, MSG.pitchbend(S.ch, Math.max(0, Math.min(16383, 8192 + semi * 683))), t + (S.offsetMs || 0) - 1); bent = true; }
+      if (pitch && transport.outId && (S.engine === 'midi' || S.engine === 'both')) { send(transport.outId, MSG.pitchbend(S.ch, Math.max(0, Math.min(16383, 8192 + semi * 683))), t + (S.offsetMs || 0) - 1); bent = true; }
       if (ratch) { for (let r = 0; r < 3; r++) trigger(g, pad, VEL[v], t + r * dur / 3, semi, .3); }
       else trigger(g, pad, VEL[v], t, semi);
     }
@@ -93,7 +100,7 @@ function playStep(st, atMs) {
 }
 
 function advance(atMs) {
-  if (transport.step === 0 && !barStart()) return false;
+  if (transport.step === 0 && !barStart(atMs)) return false;
   playStep(transport.step, atMs);
   transport.step = (transport.step + 1) % STEPS;
   return true;
@@ -119,7 +126,7 @@ function tick() {
   }
 }
 
-function reset() { Object.assign(transport, { step: 0, songPos: 0, songRep: 0, started: false }); }
+function reset() { Object.assign(transport, { step: 0, songPos: 0, songRep: 0, started: false, endMs: 0 }); }
 
 export function play() {
   if (transport.playing) return;
@@ -132,12 +139,15 @@ export function play() {
   idleNext = 0;
   if (S.clock && transport.outId) { send(transport.outId, MSG.spp(0), start - 2); send(transport.outId, MSG.start, start); }
   transport.nextTime = start;
+  if (S.engine === 'stems') au.playStems(au.perfToCtx(start));
+  transport.startMs = start;
   tick();
 }
 
-export function stop() {
-  const was = transport.playing;
+export function stop(ended = false) {
+  const was = transport.playing || ended;
   transport.playing = false;
+  au.stopStems();
   if (S.clockMode === 'master') idleNext = transport.nextTime;   // l'horloge continue reprend sans trou
   if (transport.outId) { if (S.clockMode === 'master' && S.clock && was) send(transport.outId, MSG.stop); panic(transport.outId); }
   for (const i of autoFx) if (!heldFx.has(i)) au.setPunch(i, false);
@@ -145,6 +155,7 @@ export function stop() {
   for (let i = 6; i < 10; i++) if (!heldFx.has(i)) au.setPunch(i, false);
   rpt = null; if (bent && transport.outId) { send(transport.outId, MSG.pitchbend(S.ch, 8192)); bent = false; }
   transport.onStep?.(-1, transport.scene, transport.songPos);
+  transport.onHalt?.();
 }
 
 // Pas le plus proche de maintenant, pour l'enregistrement en direct.

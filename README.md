@@ -22,6 +22,7 @@ https://choom-engineering.github.io/sequenceur-libre-ep133/ (publié par GitHub 
 - **Effets de séquenceur** (touches 7, 8, 9, 0) : beat repeat, stutter de notes, pitch aléatoire (pitch bend vers le KO II) et pad aléatoire. Ils agissent sur les notes envoyées. Les punch FX du KO II qui travaillent sur son propre séquenceur (1, « . », « 0 », ENTER) restent muets quand les notes viennent de l'app.
 - **Mixeur** : volume, filtre, délai, réverb, mute et solo par groupe ; master avec compresseur et limiteur, vu-mètres.
 - **Entrée audio USB** : le son stéréo du KO II passe dans les punch FX, le compresseur et le limiteur de l'app.
+- **Enregistrement** : mix de la sortie en WAV, et **capture de stems** (une passe par groupe en solo depuis l'entrée USB du KO II, ou le moteur interne). Le son « Stems » rejoue ces pistes dans les tranches A à D : filtre, délai, réverb et master s'appliquent enfin au son du KO II, piste par piste.
 - **MIDI Learn** : n'importe quel potard MIDI pilote tempo, mixeur, master, punch FX ou X/Y.
 - Sauvegarde automatique dans le navigateur, export et import JSON.
 
@@ -61,7 +62,6 @@ Puis ouvrir http://localhost:8000 dans **Chrome** ou **Edge**. `?reset` recharge
 
 ## Feuille de route
 
-- Capture de stems : une passe par groupe en solo, enregistrée par USB, puis mixée avec des effets propres à chaque piste.
 - Patterns de plus d'une mesure, longueur par groupe.
 - Verrous de paramètres par pas (CC12/13, vibrato).
 - Chargement de samples dans le moteur interne.

@@ -236,7 +236,16 @@ $('rec').onclick = () => { rec = !rec; $('rec').classList.toggle('on', rec); msg
 $('mode').onclick = () => { T.songMode = !T.songMode; $('mode').textContent = 'Mode : ' + (T.songMode ? 'Song' : 'Pattern'); $('mode').classList.toggle('on', T.songMode); if (!T.songMode) { $('dSong').textContent = '--'; drawSong(); } };
 $('bpm').onchange = e => { S.bpm = Math.max(40, Math.min(240, +e.target.value || 96)); $('dBpm').textContent = S.bpm; au.applyMaster(); save(); };
 $('swing').onchange = e => { S.swing = Math.max(0, Math.min(60, +e.target.value || 0)); save(); };
-$('engine').onchange = e => { S.engine = e.target.value; save(); };
+$('engine').onchange = e => {
+  if (e.target.value === 'stems' && !au.hasStems()) { e.target.value = S.engine; msg('Pas encore de stems : clique « Capturer les stems ».'); return; }
+  if (T.playing) stop();
+  S.engine = e.target.value; save(); mixHint();
+};
+function mixHint() {
+  $('mixHint').textContent = S.engine === 'midi'
+    ? 'Le son du KO II arrive en une seule piste stéréo : filtre, délai et réverb des groupes A à D ne s\'appliquent qu\'au moteur interne ou aux stems. Capture les stems pour les avoir sur le KO II.'
+    : '';
+}
 $('ch').innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
 $('ch').onchange = e => { S.ch = +e.target.value; save(); };
 $('clock').onchange = e => { S.clock = e.target.checked; save(); };
@@ -331,5 +340,88 @@ $('exp').onclick = () => {
 $('imp').onclick = () => { try { const n = JSON.parse($('json').value); if (!n.pats || !n.scenes) throw 0; replace(n); drawAll(); au.applyMix(); au.applyMaster(); toast('Projet importé.'); } catch (e) { toast('JSON invalide.'); } };
 $('reset').onclick = () => { replace(demo()); drawAll(); au.applyMix(); au.applyMaster(); toast('Projet démo rechargé.'); };
 
+// ---------------------------------------------------------------- enregistrement, stems
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let busy = false;
+function addTake(name, buf) {
+  const url = URL.createObjectURL(au.toWav(buf)), li = document.createElement('li');
+  const a = document.createElement('a'); a.href = url; a.download = name; a.textContent = '⬇ ' + name;
+  const info = document.createElement('span'); info.textContent = `${buf.duration.toFixed(1)} s`;
+  li.append(a, info); $('takes').prepend(li);
+}
+function trimBuf(buf, fromSec, lenSec) {
+  const sr = buf.sampleRate, a = Math.max(0, Math.round(fromSec * sr)), n = Math.max(1, Math.min(buf.length - a, Math.round(lenSec * sr)));
+  const ctx = new OfflineAudioContext(2, n, sr), out = ctx.createBuffer(2, n, sr);
+  for (let c = 0; c < 2; c++) out.getChannelData(c).set(buf.getChannelData(c).subarray(a, a + n));
+  return out;
+}
+// Une prise : enregistre `src`, lance la lecture depuis le début, s'arrête à la fin (song, ou N mesures), garde 1,5 s de queue.
+async function take(src) {
+  const rec = await au.startRecording(src);
+  const finite = T.songMode && S.song.length && !S.loop;
+  T.limit = finite ? null : Math.max(1, +$('bars').value || 4);
+  const done = new Promise(r => { T.onHalt = r; });
+  toggle();
+  firstStepCtx = au.perfToCtx(T.startMs);   // instant du 1er pas, en temps audio
+  await done; T.onHalt = null; T.limit = null;
+  const endedEarly = !T.endMs;
+  await wait(1500);
+  const buf = await rec.stop();
+  const startSec = Math.max(0, startFromRec(rec));
+  const lenSec = (T.endMs ? (T.endMs - T.startMs) : (performance.now() - 1500 - T.startMs)) / 1000;
+  return { buf, startSec, lenSec, endedEarly };
+}
+// Décalage du premier pas dans l'enregistrement : on le mémorise au départ de la lecture.
+let firstStepCtx = 0;
+const startFromRec = rec => firstStepCtx - rec.startedAt;
+const masterOnly = () => { if (S.clockMode === 'slave') { msg('Enregistrement : passe l\'horloge en « maître ».'); return false; } return true; };
+$('bounceBtn').onclick = async () => {
+  if (busy || !masterOnly()) return; if (T.playing) stop();
+  busy = true; $('bounceBtn').classList.add('on'); msg('Enregistrement du mix…');
+  try {
+    const r = await take('mix');
+    addTake(`choom133-mix-${stamp()}.wav`, trimBuf(r.buf, r.startSec, r.lenSec + 1.5));
+    msg(r.endedEarly ? 'Mix enregistré (arrêté à la main).' : 'Mix enregistré : clique le lien pour le télécharger.');
+  } catch (e) { msg('Enregistrement impossible : ' + (e.message || e)); }
+  busy = false; $('bounceBtn').classList.remove('on');
+};
+function groupUsed(g) {
+  const scenes = T.songMode && S.song.length ? [...new Set(S.song.map(r => r.s))] : [T.nextScene];
+  return scenes.some(sc => S.pats[g][S.scenes[sc].p[g]].some(row => row.some(Boolean)));
+}
+$('stemsBtn').onclick = async () => {
+  if (busy || !masterOnly()) return; if (T.playing) stop();
+  let engine = S.engine === 'stems' ? (au.audio.usb ? 'midi' : 'int') : S.engine;
+  const fromKo = engine !== 'int';
+  if (fromKo && (!au.audio.usb || !T.outId)) { msg('Pour capturer le KO II : active le MIDI et clique « Entrée audio USB » (KO II en entrée).'); return; }
+  busy = true; $('stemsBtn').classList.add('on');
+  const prevEngine = S.engine, prevSolo = S.mix.map(m => m.solo), prevMon = au.audio.monitor;
+  S.engine = engine === 'both' ? 'midi' : engine;
+  const lat = fromKo ? (+$('lat').value || 0) / 1000 : 0, bufs = [null, null, null, null]; let len = 0;
+  try {
+    for (let g = 0; g < 4; g++) {
+      if (!groupUsed(g)) continue;
+      S.mix.forEach((m, i) => m.solo = i === g); au.applyMix();
+      msg(`Stems : passe ${g + 1}/4, groupe ${GROUPS[g]}…`);
+      const r = await take(fromKo ? 'usb' : 'g' + g);
+      if (r.endedEarly) throw new Error('arrêt manuel');
+      len = r.lenSec;
+      bufs[g] = trimBuf(r.buf, r.startSec + lat, r.lenSec + 1.5);
+      addTake(`choom133-stem-${GROUPS[g]}-${stamp()}.wav`, bufs[g]);
+      await wait(300);
+    }
+    Object.assign(au.stems, { bufs, loop: !(T.songMode && S.song.length && !S.loop), trim: 0, len });
+    S.engine = 'stems'; $('engine').value = 'stems';
+    msg('Stems prêts : le son « Stems » les rejoue dans les tranches A à D. Règle filtre, délai, réverb, puis enregistre le mix.');
+  } catch (e) {
+    S.engine = prevEngine; $('engine').value = prevEngine;
+    msg('Capture des stems interrompue' + (e.message ? ' : ' + e.message : '.'));
+  }
+  S.mix.forEach((m, i) => m.solo = prevSolo[i]); au.applyMix(); drawMix(); mixHint(); save();
+  if (prevMon) au.setMonitor(true);
+  busy = false; $('stemsBtn').classList.remove('on');
+};
+
 T.scene = T.nextScene = 0;
-drawAll(); meters(); initDisplay($('led')); initKnobs(); initI18n();
+drawAll(); mixHint(); meters(); initDisplay($('led')); initKnobs(); initI18n();

@@ -65,7 +65,16 @@ const D = {
   'Écoute active. Sur le KO II, garde le réglage 510 (sampler seulement) et non 511.': 'Monitoring on. On the KO II, keep setting 510 (sampler only), not 511.',
   "Larsen détecté : écoute de l'entrée coupée. Vérifie que la sortie audio n'est pas le KO II et que le KO II est en 510.": 'Feedback detected: input monitoring muted. Check that the audio output is not the KO II and the KO II is on 510.',
   'Pattern copié.': 'Pattern copied.', 'Pattern collé.': 'Pattern pasted.', 'Projet copié.': 'Project copied.', 'Projet importé.': 'Project imported.', 'JSON invalide.': 'Invalid JSON.', 'Projet démo rechargé.': 'Demo project reloaded.',
-  'Tempo': 'Tempo',
+  'Tempo': 'Tempo', 'Stems': 'Stems', 'Enregistrement': 'Recording', '⏺ Enregistrer le mix': '⏺ Record mix', 'Capturer les stems': 'Capture stems',
+  'Mesures': 'Bars', 'Latence ms': 'Latency ms', "Durée d'une prise en mode Pattern ou en song bouclé": 'Take length in Pattern mode or looped song',
+  "Retard du son du KO II par l'USB, retiré au début des stems": 'KO II audio delay over USB, trimmed from the start of stems',
+  "Mix : enregistre la sortie de l'app (tout ce que tu entends). Stems : une passe par groupe en solo, depuis l'entrée USB du KO II (ou le moteur interne). Ensuite, le son « Stems » rejoue ces pistes dans les tranches A à D, avec filtre, délai, réverb et master. En mode Song non bouclé, la prise dure tout le song.": 'Mix: records the app output (everything you hear). Stems: one solo pass per group, from the KO II USB input (or the internal engine). Then the “Stems” sound plays these tracks through strips A to D, with filter, delay, reverb and master. In Song mode without loop, a take lasts the whole song.',
+  "Le son du KO II arrive en une seule piste stéréo : filtre, délai et réverb des groupes A à D ne s'appliquent qu'au moteur interne ou aux stems. Capture les stems pour les avoir sur le KO II.": 'The KO II sound arrives as one stereo track: group A–D filter, delay and reverb only apply to the internal engine or to stems. Capture stems to get them on the KO II.',
+  'Pas encore de stems : clique « Capturer les stems ».': 'No stems yet: click “Capture stems”.', 'Enregistrement du mix…': 'Recording the mix…',
+  'Mix enregistré (arrêté à la main).': 'Mix recorded (stopped by hand).', 'Mix enregistré : clique le lien pour le télécharger.': 'Mix recorded: click the link to download it.',
+  'Pour capturer le KO II : active le MIDI et clique « Entrée audio USB » (KO II en entrée).': 'To capture the KO II: enable MIDI and click “USB audio in” (KO II as input).',
+  'Stems prêts : le son « Stems » les rejoue dans les tranches A à D. Règle filtre, délai, réverb, puis enregistre le mix.': 'Stems ready: the “Stems” sound plays them through strips A to D. Set filter, delay, reverb, then record the mix.',
+  "Enregistrement : passe l'horloge en « maître ».": 'Recording: set the clock to “master”.', 'Capture des stems interrompue.': 'Stem capture interrupted.',
   'Ce navigateur ne gère pas Web MIDI. Utilise Chrome, Edge ou Firefox.': "This browser doesn't support Web MIDI. Use Chrome, Edge or Firefox.",
 };
 const W = { volume: 'volume', filtre: 'filter', 'délai': 'delay', 'réverb': 'reverb', seuil: 'threshold', ratio: 'ratio', attaque: 'attack', 'relâche': 'release', gain: 'gain', plafond: 'ceiling' };
@@ -90,6 +99,9 @@ const R = [
   [/^Master (\S+)$/, (m, w) => `Master ${W[w] || w}`],
   [/^KO II effet ([XY])$/, (m, k) => `KO II effect ${k}`],
   [/^(.+) ← CC (\d+)$/, (m, l, c) => `${tr(l)} ← CC ${c}`],
+  [/^Stems : passe (\d)\/4, groupe (\w)…$/, (m, n, g) => `Stems: pass ${n}/4, group ${g}…`],
+  [/^Capture des stems interrompue : (.*)$/, (m, r) => `Stem capture interrupted: ${r === 'arrêt manuel' ? 'stopped by hand' : r}`],
+  [/^Enregistrement impossible : (.*)$/, (m, r) => `Recording failed: ${r}`],
   [/^Accès MIDI refusé : (.*)$/, (m, r) => `MIDI access refused: ${r}`],
   [/^MIDI bloqué pour ce site.*$/, () => 'MIDI blocked for this site: click the icon left of the address bar, allow “MIDI devices”, then reload.'],
 ];

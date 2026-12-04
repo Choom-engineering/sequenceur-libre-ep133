@@ -50,7 +50,7 @@
   <div class="bar">
     <label class="f">BPM <input type="number" id="bpm" min="40" max="240" step="0.1" value="96" data-learn="bpm"></label>
     <label class="f">Swing % <input type="number" id="swing" min="0" max="60" value="0"></label>
-    <label class="f">Son <select id="engine"><option value="int">Interne</option><option value="midi">KO II (MIDI)</option><option value="both">Les deux</option></select></label>
+    <label class="f">Son <select id="engine"><option value="int">Interne</option><option value="midi">KO II (MIDI)</option><option value="both">Les deux</option><option value="stems">Stems</option></select></label>
   </div>
   <div class="bar midi">
     <button id="midiBtn">Activer le MIDI</button>
@@ -105,6 +105,19 @@
   </div>
 
   <div class="mix" id="mix"></div>
+  <p class="hint" id="mixHint"></p>
+
+  <section class="card reccard">
+    <h2>Enregistrement</h2>
+    <div class="bar tight">
+      <button id="bounceBtn">⏺ Enregistrer le mix</button>
+      <button id="stemsBtn">Capturer les stems</button>
+      <label class="f" title="Durée d'une prise en mode Pattern ou en song bouclé">Mesures <input type="number" id="bars" min="1" max="64" value="4"></label>
+      <label class="f" title="Retard du son du KO II par l'USB, retiré au début des stems">Latence ms <input type="number" id="lat" min="0" max="300" value="25"></label>
+    </div>
+    <p class="hint">Mix : enregistre la sortie de l'app (tout ce que tu entends). Stems : une passe par groupe en solo, depuis l'entrée USB du KO II (ou le moteur interne). Ensuite, le son « Stems » rejoue ces pistes dans les tranches A à D, avec filtre, délai, réverb et master. En mode Song non bouclé, la prise dure tout le song.</p>
+    <ul class="takes" id="takes"></ul>
+  </section>
 
   <details>
     <summary>Projet, liaisons MIDI et réglages du KO II</summary>

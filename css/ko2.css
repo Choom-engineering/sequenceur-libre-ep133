@@ -157,3 +157,9 @@ button,select,input[type=number]{font-family:'Space Mono',monospace;font-size:14
 .pk{font-weight:700}.k{font-weight:700;font-size:14px}
 .screen{background:#07090b}
 [hidden]{display:none!important}
+.reccard{margin-top:18px}
+.takes{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.takes li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.takes a{color:var(--acc2);font-weight:700}
+#bounceBtn.on,#stemsBtn.on{background:#c41a12;color:#fff}
+#mixHint:empty{display:none}
