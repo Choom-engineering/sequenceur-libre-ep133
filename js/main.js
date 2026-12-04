@@ -163,6 +163,10 @@ onMidiIn((portId, data) => {
   if (portId !== inPort) return;
   if (type === 0x90 && b > 0 && a >= 36 && a <= 83) {
     const g = Math.floor((a - 36) / 12), i = (a - 36) % 12;
+    // Pattern imprimé (ou impression en cours) : les notes qui reviennent du séquenceur du KO II
+    // ne doivent pas se réécrire dans la grille de l'app.
+    const own = T.print || S.printed?.[printKey(g, curPat(g))];
+    if (own) { flash(g, i); return; }
     if (S.koWrite && g != G) { G = g; pad = i; drawGroups(); drawGrid(); }   // la vue suit le groupe joué sur le KO II
     flash(g, i);
     if (T.playing && (rec || S.koWrite)) { S.pats[g][curPat(g)][i][nearestStep()] = b > 110 ? 3 : 2; save(); if (g == G) drawGrid(); }
