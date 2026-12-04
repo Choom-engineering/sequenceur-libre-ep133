@@ -15,6 +15,7 @@ https://choom-engineering.github.io/sequenceur-libre-ep133/ (publié par GitHub 
 - **Pilotage du KO II** : notes 36–83 sur le canal choisi, horloge MIDI 24 PPQN avec Start/Stop/SPP, décalage en ms. Mode **esclave** : l'app suit l'horloge du KO II.
 - **Enregistrement en direct** : les pads du KO II (entrée MIDI) et ceux de l'écran s'écrivent au pas courant.
 - **Punch FX** : 6 effets de l'app (passe-bas, passe-haut, écho, stutter, bitcrush, réverb) à tenir (touches 1 à 6), enregistrables par pas. Les punch FX du KO II restent jouables sur la machine et suivent l'horloge. CC12/CC13 (paramètres X/Y de l'effet du KO II) sont automatisables par pas.
+- **Effets de séquenceur** (touches 7, 8, 9, 0) : beat repeat, stutter de notes, pitch aléatoire (pitch bend vers le KO II) et pad aléatoire. Ils agissent sur les notes envoyées. Les punch FX du KO II qui travaillent sur son propre séquenceur (1, « . », « 0 », ENTER) restent muets quand les notes viennent de l'app.
 - **Mixeur** : volume, filtre, délai, réverb, mute et solo par groupe ; master avec compresseur et limiteur, vu-mètres.
 - **Entrée audio USB** : le son stéréo du KO II passe dans les punch FX, le compresseur et le limiteur de l'app.
 - **MIDI Learn** : n'importe quel potard MIDI pilote tempo, mixeur, master, punch FX ou X/Y.

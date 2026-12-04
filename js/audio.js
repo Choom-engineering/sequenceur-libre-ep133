@@ -101,15 +101,16 @@ function synth(t, midi, v, dest, bass) {
   const g = ac.createGain(); env(g, t, .004, bass ? .32 : .5, v * (bass ? .45 : .18)); o.connect(fl).connect(g).connect(dest); o.start(t); o.stop(t + .6);
 }
 // Joue un pad du moteur interne à l'instant t (temps du contexte audio).
-export function playPad(g, i, vel, t) {
-  if (!ac) return; const v = vel / 127, d = grp[g].in; t = Math.max(t, ac.currentTime);
-  if (g == 0) drum(SND[i], t, v, d, 1); else if (g == 1) drum(SND[i], t, v, d, 1.6);
-  else if (g == 2) synth(t, 36 + SCALE[i], v, d, 1); else synth(t, 60 + SCALE[i], v, d, 0);
+export function playPad(g, i, vel, t, semi = 0) {
+  if (!ac) return; const v = vel / 127, d = grp[g].in, k = Math.pow(2, semi / 12); t = Math.max(t, ac.currentTime);
+  if (g == 0) drum(SND[i], t, v, d, k); else if (g == 1) drum(SND[i], t, v, d, 1.6 * k);
+  else if (g == 2) synth(t, 36 + SCALE[i] + semi, v, d, 1); else synth(t, 60 + SCALE[i] + semi, v, d, 0);
 }
 
 export function setPunch(i, on) {
   if (on) punchOn.add(i); else punchOn.delete(i);
-  if (!ac) return; const t = ac.currentTime;
+  // 6+ : effets de séquenceur, gérés par l'ordonnanceur
+  if (!ac || i > 5) return; const t = ac.currentTime;
   const lp = punchOn.has(0), hp = punchOn.has(1);
   M.pf.type = hp ? 'highpass' : 'lowpass'; M.pf.frequency.cancelScheduledValues(t);
   M.pf.frequency.setTargetAtTime(lp ? 350 : hp ? 1800 : 20000, t, lp || hp ? .08 : .02); M.pf.Q.value = lp || hp ? 6 : .7;

@@ -14,7 +14,12 @@ export const FX = [
   { n: 'LPF', d: 'Passe-bas', k: '1' }, { n: 'HPF', d: 'Passe-haut', k: '2' },
   { n: 'ECHO', d: 'Écho 3/16', k: '3' }, { n: 'STUT', d: 'Stutter', k: '4' },
   { n: 'CRSH', d: 'Bitcrush', k: '5' }, { n: 'VERB', d: 'Réverb', k: '6' },
+  // Effets de séquenceur : ils agissent sur les notes envoyées (au KO II comme au moteur interne),
+  // là où les punch FX « séquenceur » du KO II n'ont rien à rejouer.
+  { n: 'REPEAT', d: 'Beat repeat', k: '7', seq: true }, { n: 'RATCH', d: 'Stutter notes', k: '8', seq: true },
+  { n: 'PITCH', d: 'Pitch aléatoire', k: '9', seq: true }, { n: 'SWAP', d: 'Pad aléatoire', k: '0', seq: true },
 ];
+export const SEQFX = { REPEAT: 6, RATCH: 7, PITCH: 8, SWAP: 9 };
 
 export const blankPattern = () => Array.from({ length: 12 }, () => Array(STEPS).fill(0));
 const blankScene = () => ({ p: [0, 0, 0, 0], fx: Array(STEPS).fill(-1), x: Array(STEPS).fill(-1), y: Array(STEPS).fill(-1) });

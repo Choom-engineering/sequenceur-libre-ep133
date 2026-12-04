@@ -63,7 +63,7 @@ function drawMix() {
      <label class="full">Sortie<div class="meter"><i id="mout"></i></div></label></div>`;
 }
 function drawPunch() {
-  $('punch').innerHTML = FX.map((f, i) => `<div class="pk ${au.punchOn.has(i) ? 'on' : ''}" role="button" tabindex="0" data-pk="${i}" data-learn="pk:${i}">${f.n}<small>${f.d} · touche ${f.k}</small></div>`).join('') +
+  $('punch').innerHTML = FX.map((f, i) => `<div class="pk ${au.punchOn.has(i) ? 'on' : ''}" role="button" tabindex="0" data-pk="${i}" data-learn="pk:${i}">${f.n}<small>${f.seq ? 'séq. · ' : ''}${f.d} · touche ${f.k}</small></div>`).join('') +
     `<div class="xy"><label>KO II effet X (CC12) <input type="range" min="0" max="127" value="64" id="ccx" data-learn="cc:x"></label><label>KO II effet Y (CC13) <input type="range" min="0" max="127" value="64" id="ccy" data-learn="cc:y"></label></div>`;
 }
 const refreshPunch = () => document.querySelectorAll('.pk').forEach((b, j) => b.classList.toggle('on', au.punchOn.has(j)));
@@ -212,11 +212,11 @@ for (const ev of ['pointerup', 'pointercancel']) $('punch').addEventListener(ev,
 $('punch').addEventListener('input', e => { const k = e.target.id == 'ccx' ? 'x' : e.target.id == 'ccy' ? 'y' : null; if (k) setXY(k, +e.target.value); });
 document.addEventListener('keydown', e => {
   if (e.target.matches('input,select,textarea')) return;
-  const n = +e.key;
-  if (n >= 1 && n <= 6 && !e.repeat) pkDown(n - 1);
+  const n = FX.findIndex(f => f.k === e.key);
+  if (n >= 0 && !e.repeat) pkDown(n);
   else if (e.code == 'Space' && !e.target.closest('button,.pad,.pk')) { e.preventDefault(); toggle(); }
 });
-document.addEventListener('keyup', e => { const n = +e.key; if (n >= 1 && n <= 6) pkUp(n - 1); });
+document.addEventListener('keyup', e => { const n = FX.findIndex(f => f.k === e.key); if (n >= 0) pkUp(n); });
 $('mix').addEventListener('input', e => {
   const d = e.target.dataset;
   if (d.mx != null) { S.mix[d.mx][d.k] = +e.target.value; au.applyMix(); }

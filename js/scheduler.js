@@ -3,7 +3,7 @@
 // impulsion d'horloge (24 PPQN). Gère les scènes, le mode song et l'automation
 // des punch FX. En esclave, l'app suit l'horloge du KO II.
 
-import { S, STEPS, VEL } from './state.js';
+import { S, STEPS, VEL, SEQFX } from './state.js';
 import { send, MSG, panic, onMidiIn } from './midi.js';
 import * as au from './audio.js';
 
@@ -28,18 +28,19 @@ const curPat = g => S.scenes[transport.scene].p[g];
 function audible(g) { const solo = S.mix.some(m => m.solo), m = S.mix[g]; return !m.mute && (!solo || m.solo); }
 
 // Joue un pad : moteur interne, KO II en MIDI, ou les deux.
-export function trigger(g, i, vel, atMs) {
-  if (S.engine !== 'midi') au.playPad(g, i, vel, au.perfToCtx(atMs));
+export function trigger(g, i, vel, atMs, semi = 0, len = .9) {
+  if (S.engine !== 'midi') au.playPad(g, i, vel, au.perfToCtx(atMs), semi);
   if (S.engine !== 'int' && transport.outId && audible(g)) {
     const note = 36 + g * 12 + i, when = atMs + (S.offsetMs || 0);
     send(transport.outId, MSG.noteOn(S.ch, note, vel), when);
-    send(transport.outId, MSG.noteOff(S.ch, note), when + stepMs() * .9);
+    send(transport.outId, MSG.noteOff(S.ch, note), when + stepMs() * len);
   }
 }
 export function sendXY(k, v, when) { if (transport.outId) send(transport.outId, MSG.cc(S.ch, k === 'x' ? 12 : 13, v), when); }
 
 function at(ms, fn) { setTimeout(fn, Math.max(0, ms - performance.now())); }
 function punchAuto(i, on, ms) {
+  if (i >= 6) { at(ms, () => { if (on) au.setPunch(i, true); else if (!heldFx.has(i)) au.setPunch(i, false); transport.onFx?.(); }); return; }
   at(ms, () => {
     if (on) { autoFx.add(i); au.setPunch(i, true); }
     else if (autoFx.has(i)) { autoFx.delete(i); if (!heldFx.has(i)) au.setPunch(i, false); }
@@ -60,13 +61,29 @@ function barStart() {
   return true;
 }
 
+// Effets de séquenceur actifs à ce pas : tenus à la main, ou écrits dans l'automation.
+const seqOn = (fx, cf) => heldFx.has(fx) || cf === fx;
+let rpt = null, bent = false;   // beat repeat : { from, k } ; pitch bend envoyé au KO II
+const REPEAT_LEN = 4;            // 4 pas = une noire
 function playStep(st, atMs) {
-  const t = atMs + (st % 2 ? stepMs() * S.swing / 100 : 0);
+  const dur = stepMs(), t = atMs + (st % 2 ? dur * S.swing / 100 : 0);
+  const sc = S.scenes[transport.scene], pf = sc.fx[(st + STEPS - 1) % STEPS], cf = sc.fx[st];
+  // Beat repeat : on rejoue en boucle la noire qui précède le moment où l'effet s'active.
+  if (seqOn(SEQFX.REPEAT, cf)) { if (!rpt) rpt = { from: (st + STEPS - REPEAT_LEN) % STEPS, k: 0 }; } else rpt = null;
+  const src = rpt ? (rpt.from + (rpt.k++ % REPEAT_LEN)) % STEPS : st;
+  const ratch = seqOn(SEQFX.RATCH, cf), pitch = seqOn(SEQFX.PITCH, cf), swap = seqOn(SEQFX.SWAP, cf);
+  if (!pitch && bent && transport.outId) { send(transport.outId, MSG.pitchbend(S.ch, 8192), t); bent = false; }
   for (let g = 0; g < 4; g++) {
     const pat = S.pats[g][curPat(g)];
-    for (let i = 0; i < 12; i++) if (pat[i][st]) trigger(g, i, VEL[pat[i][st]], t);
+    for (let i = 0; i < 12; i++) {
+      const v = pat[i][src]; if (!v) continue;
+      const pad = swap ? Math.floor(Math.random() * 12) : i;
+      const semi = pitch ? Math.round(Math.random() * 14 - 7) : 0;
+      if (pitch && transport.outId && S.engine !== 'int') { send(transport.outId, MSG.pitchbend(S.ch, Math.max(0, Math.min(16383, 8192 + semi * 683))), t + (S.offsetMs || 0) - 1); bent = true; }
+      if (ratch) { for (let r = 0; r < 3; r++) trigger(g, pad, VEL[v], t + r * dur / 3, semi, .3); }
+      else trigger(g, pad, VEL[v], t, semi);
+    }
   }
-  const sc = S.scenes[transport.scene], pf = sc.fx[(st + STEPS - 1) % STEPS], cf = sc.fx[st];
   if (pf >= 0 && pf !== cf) punchAuto(pf, false, t);
   if (cf >= 0) punchAuto(cf, true, t);
   if (sc.x[st] >= 0) sendXY('x', sc.x[st], t);
@@ -125,6 +142,8 @@ export function stop() {
   if (transport.outId) { if (S.clockMode === 'master' && S.clock && was) send(transport.outId, MSG.stop); panic(transport.outId); }
   for (const i of autoFx) if (!heldFx.has(i)) au.setPunch(i, false);
   autoFx.clear();
+  for (let i = 6; i < 10; i++) if (!heldFx.has(i)) au.setPunch(i, false);
+  rpt = null; if (bent && transport.outId) { send(transport.outId, MSG.pitchbend(S.ch, 8192)); bent = false; }
   transport.onStep?.(-1, transport.scene, transport.songPos);
 }
 
