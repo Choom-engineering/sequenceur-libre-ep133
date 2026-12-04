@@ -23,6 +23,7 @@ https://choom-engineering.github.io/sequenceur-libre-ep133/ (publié par GitHub 
 - **Mixeur** : volume, filtre, délai, réverb, mute et solo par groupe ; master avec compresseur et limiteur, vu-mètres.
 - **Entrée audio USB** : le son stéréo du KO II passe dans les punch FX, le compresseur et le limiteur de l'app.
 - **Enregistrement** : mix de la sortie en WAV, et **capture de stems** (une passe par groupe en solo depuis l'entrée USB du KO II, ou le moteur interne). Le son « Stems » rejoue ces pistes dans les tranches A à D : filtre, délai, réverb et master s'appliquent enfin au son du KO II, piste par piste.
+- **Générateur de styles** (28 styles repris d'Armilla : Detroit, dark techno, IDM, ambient, gabber, italo…) : écrit un morceau complet (patterns des 4 groupes, 8 scènes, song), avec tempo, swing et tonalité du style. Relance par groupe et annulation.
 - **MIDI Learn** : n'importe quel potard MIDI pilote tempo, mixeur, master, punch FX ou X/Y.
 - Sauvegarde automatique dans le navigateur, export et import JSON.
 
@@ -58,6 +59,8 @@ Puis ouvrir http://localhost:8000 dans **Chrome** ou **Edge**. `?reset` recharge
 | `js/audio.js` | Moteur interne, mixeur, punch FX, compresseur, limiteur, entrée USB |
 | `js/learn.js` | Liaisons MIDI Learn (repris de SQZ) |
 | `js/main.js` | Interface |
+| `js/generator.js`, `js/styles.js` | Générateur procédural et recettes de styles d'Armilla |
+| `js/display.js`, `js/knob.js`, `js/i18n.js` | Écran LED, potards, langue EN/FR |
 | `config/machines/` | Fiche du KO II |
 
 ## Feuille de route

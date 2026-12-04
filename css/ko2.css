@@ -163,3 +163,5 @@ button,select,input[type=number]{font-family:'Space Mono',monospace;font-size:14
 .takes a{color:var(--acc2);font-weight:700}
 #bounceBtn.on,#stemsBtn.on{background:#c41a12;color:#fff}
 #mixHint:empty{display:none}
+.gencard{margin-top:18px}.gencard .k{flex:none;min-height:46px;padding:0 18px}
+#genStyle{min-width:220px}

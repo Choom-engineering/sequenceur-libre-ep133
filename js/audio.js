@@ -10,11 +10,17 @@ export const punchOn = new Set();
 
 const SND = ['crash', 'cow', 'zap', 'kick', 'kick2', 'snare', 'clap', 'hat', 'ohat', 'rim', 'tomL', 'tomH'];
 const SNDFR = { crash: 'Crash', cow: 'Cloche', zap: 'Zap', kick: 'Kick', kick2: 'Kick 2', snare: 'Caisse', clap: 'Clap', hat: 'Charley', ohat: 'Ch. ouv.', rim: 'Rim', tomL: 'Tom bas', tomH: 'Tom haut' };
-const SCALE = [12, 14, 15, 0, 2, 3, 5, 7, 8, 10, 17, 19];
+import { MODES } from './styles.js';
+// Pads mélodiques (groupes C et D) : 1 à 7 = degrés du mode, 8 = octave, 9 / 0 / . / E = degrés au-dessus.
+export const ORD = [3, 4, 5, 6, 7, 8, 9, 10, 11, 1, 0, 2];
+export function padSemi(i) {
+  const d = ORD.indexOf(i), m = MODES[S.key?.mode] || MODES.aeolian;
+  return (S.key?.root || 0) + m[d % 7] + 12 * Math.floor(d / 7);
+}
 const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 export function padName(g, i) {
   if (g < 2) return SNDFR[SND[i]];
-  return NN[SCALE[i] % 12] + ((g == 2 ? 2 : 4) + Math.floor(SCALE[i] / 12));
+  const n = padSemi(i); return NN[n % 12] + ((g == 2 ? 2 : 4) + Math.floor(n / 12));
 }
 
 export function initAudio() {
@@ -104,7 +110,7 @@ function synth(t, midi, v, dest, bass) {
 export function playPad(g, i, vel, t, semi = 0) {
   if (!ac) return; const v = vel / 127, d = grp[g].in, k = Math.pow(2, semi / 12); t = Math.max(t, ac.currentTime);
   if (g == 0) drum(SND[i], t, v, d, k); else if (g == 1) drum(SND[i], t, v, d, 1.6 * k);
-  else if (g == 2) synth(t, 36 + SCALE[i] + semi, v, d, 1); else synth(t, 60 + SCALE[i] + semi, v, d, 0);
+  else if (g == 2) synth(t, 36 + padSemi(i) + semi, v, d, 1); else synth(t, 60 + padSemi(i) + semi, v, d, 0);
 }
 
 export function setPunch(i, on) {

@@ -7,6 +7,7 @@ import { transport as T, play, stop, trigger, sendXY, nearestStep, markStep, aut
 import { initDisplay, setGroup } from './display.js';
 import { initKnobs } from './knob.js';
 import { initI18n } from './i18n.js';
+import { generate, styleList } from './generator.js';
 import { learn, bind, unbind, findMappings, mappings } from './learn.js';
 
 const $ = id => document.getElementById(id);
@@ -422,6 +423,23 @@ $('stemsBtn').onclick = async () => {
   if (prevMon) au.setMonitor(true);
   busy = false; $('stemsBtn').classList.remove('on');
 };
+
+// ---------------------------------------------------------------- générateur
+$('genStyle').innerHTML = styleList().map(s => `<option value="${s.k}">${esc(s.label)}</option>`).join('');
+$('genStyle').value = S.style || 'detroit';
+let genUndo = null;
+function afterGen(label) {
+  if (T.playing) stop();
+  T.scene = T.nextScene = 0; save(); drawAll(); au.applyMaster(); au.applyMix();
+  if (!T.songMode) $('mode').click();
+  msg(label);
+}
+$('genBtn').onclick = () => { genUndo = JSON.stringify(S); afterGen(generate(S, $('genStyle').value)); };
+document.querySelectorAll('[data-reroll]').forEach(b => b.onclick = () => {
+  if (!S.style) { msg('Génère d\'abord un morceau.'); return; }
+  genUndo = JSON.stringify(S); generate(S, S.style, +b.dataset.reroll); save(); drawAll(); msg(`Groupe ${GROUPS[+b.dataset.reroll]} relancé.`);
+});
+$('undoGen').onclick = () => { if (!genUndo) return; replace(JSON.parse(genUndo)); genUndo = null; drawAll(); au.applyMaster(); au.applyMix(); msg('Projet précédent rétabli.'); };
 
 T.scene = T.nextScene = 0;
 drawAll(); mixHint(); meters(); initDisplay($('led')); initKnobs(); initI18n();
