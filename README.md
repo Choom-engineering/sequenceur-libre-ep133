@@ -15,6 +15,7 @@ https://choom-engineering.github.io/sequenceur-libre-ep133/ (publié par GitHub 
 ## Ce que fait l'app
 
 - **Séquenceur** : 4 groupes (A à D) × 12 pads, 8 patterns de 16 pas par groupe, accents et notes douces, swing.
+- **Longueur des notes** : gate par groupe (1/4 à 16 pas) et longueur par pas (appuyer sur un pas allumé et glisser vers la droite). Une note est toujours coupée juste avant la suivante du même pad. Utile pour les sons du KO II en mode key/legato.
 - **Scènes et mode song** : une scène associe un pattern par groupe ; le song enchaîne les scènes avec un nombre de répétitions, en boucle ou non.
 - **Pilotage du KO II** : notes 36–83 sur le canal choisi, horloge MIDI 24 PPQN avec Start/Stop/SPP, décalage en ms. Mode **esclave** : l'app suit l'horloge du KO II.
 - **Enregistrement en direct** : les pads du KO II (entrée MIDI) et ceux de l'écran s'écrivent au pas courant.

@@ -130,6 +130,12 @@ export function generate(S, key, only = null, opts = {}) {
   const kicks = S.pats[0][0][3].map(Boolean);
   if (fresh || only === 2) S.pats[2] = [...prog.map(r => bass(st, S.bassMode, r, kicks)), empty(), empty(), empty(), empty()];
   if (fresh || only === 3) S.pats[3] = [...prog.map(r => keys(st, r, S.keysKind)), empty(), empty(), empty(), empty()];
+  // Longueurs : notes tenues jusqu'à la suivante pour les basses longues et les nappes ; gate court ailleurs.
+  S.lens = S.lens || {};
+  const hold = (g, on) => S.pats[g].forEach((pat, p) => { S.lens[g + ':' + p] = pat.map(row => row.map(v => v && on ? 16 : 0)); });
+  if (fresh || only === 2) hold(2, ['drone', 'sub', 'dub'].includes(S.bassMode));
+  if (fresh || only === 3) hold(3, S.keysKind === 'pad');
+  if (fresh) { for (const g of [0, 1]) hold(g, false); S.mix.forEach((m, g) => m.gate = g === 3 && S.keysKind === 'stab' ? 1.9 : .9); }
   if (fresh) {
     // scènes : intro, accords 1 à 4, fill, break, outro (pattern 8 = vide)
     const sc = (a, b, c, d) => ({ p: [a, b, c, d], fx: Array(STEPS).fill(-1), x: Array(STEPS).fill(-1), y: Array(STEPS).fill(-1) });

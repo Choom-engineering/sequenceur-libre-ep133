@@ -3,7 +3,7 @@
 // impulsion d'horloge (24 PPQN). Gère les scènes, le mode song et l'automation
 // des punch FX. En esclave, l'app suit l'horloge du KO II.
 
-import { S, STEPS, VEL, SEQFX } from './state.js';
+import { S, STEPS, VEL, SEQFX, lensOf } from './state.js';
 import { send, MSG, panic, onMidiIn } from './midi.js';
 import * as au from './audio.js';
 
@@ -68,6 +68,13 @@ function barStart(atMs) {
   return true;
 }
 
+// Longueur d'une note en pas : celle du pas si elle est tirée, sinon le gate du groupe,
+// toujours coupée juste avant la note suivante du même pad (sinon son note off couperait la nouvelle).
+function noteLen(g, p, i, s, row) {
+  const own = lensOf(g, p)[i][s], want = own > 0 ? own - .1 : (S.mix[g].gate ?? .9);
+  let dist = STEPS; for (let k = 1; k <= STEPS; k++) if (row[(s + k) % STEPS]) { dist = k; break; }
+  return Math.max(.1, Math.min(want, dist - .1));
+}
 // Effets de séquenceur actifs à ce pas : tenus à la main, ou écrits dans l'automation.
 const seqOn = (fx, cf) => heldFx.has(fx) || cf === fx;
 let rpt = null, bent = false;   // beat repeat : { from, k } ; pitch bend envoyé au KO II
@@ -88,7 +95,7 @@ function playStep(st, atMs) {
       const semi = pitch ? Math.round(Math.random() * 14 - 7) : 0;
       if (pitch && transport.outId && (S.engine === 'midi' || S.engine === 'both')) { send(transport.outId, MSG.pitchbend(S.ch, Math.max(0, Math.min(16383, 8192 + semi * 683))), t + (S.offsetMs || 0) - 1); bent = true; }
       if (ratch) { for (let r = 0; r < 3; r++) trigger(g, pad, VEL[v], t + r * dur / 3, semi, .3); }
-      else trigger(g, pad, VEL[v], t, semi);
+      else trigger(g, pad, VEL[v], t, semi, noteLen(g, curPat(g), i, src, pat[i]));
     }
   }
   if (pf >= 0 && pf !== cf) punchAuto(pf, false, t);

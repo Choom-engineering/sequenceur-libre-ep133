@@ -1,6 +1,6 @@
 // Interface : pads, grille, scènes, song, mixeur, punch FX, MIDI et MIDI Learn.
 
-import { S, save, replace, demo, blankPattern, STEPS, GROUPS, GROUP_DESC, LABELS, ROWS, PADPOS, FX } from './state.js';
+import { S, save, replace, demo, blankPattern, blankLens, lensOf, GATES, STEPS, GROUPS, GROUP_DESC, LABELS, ROWS, PADPOS, FX } from './state.js';
 import { midi, startMidi, onMidiIn, describe, matchPort } from './midi.js';
 import * as au from './audio.js';
 import { transport as T, play, stop, trigger, sendXY, nearestStep, markStep, autoFx, heldFx, setClockIn } from './scheduler.js';
@@ -30,9 +30,13 @@ function drawGrid(cur = -1) {
   const P = curPat(G), pat = S.pats[G][P], sc = S.scenes[T.scene];
   $('gridTitle').textContent = `Groupe ${GROUPS[G]} · ${GROUP_DESC[G]} · pattern ${P + 1} · scène ${T.scene + 1}`;
   let h = '';
+  const lens = lensOf(G, P);
   for (const i of ROWS) {
     h += `<div class="lab ${i == pad ? 'sel' : ''}" data-i="${i}">${LABELS[i]} ${au.padName(G, i)}</div>`;
-    for (let s = 0; s < STEPS; s++) h += `<button class="st ${pat[i][s] ? 'v' + pat[i][s] : ''} ${s == cur ? 'now' : ''}" data-r="${i}" data-s="${s}" aria-label="Pad ${LABELS[i]} pas ${s + 1}"></button>`;
+    // pas couverts par une note tirée (« queue »), jusqu'à la note suivante
+    const tail = Array(STEPS).fill(false);
+    for (let s = 0; s < STEPS; s++) if (pat[i][s] && lens[i][s] > 1) for (let k = 1; k < lens[i][s] && s + k < STEPS && !pat[i][s + k]; k++) tail[s + k] = true;
+    for (let s = 0; s < STEPS; s++) h += `<button class="st ${pat[i][s] ? 'v' + pat[i][s] : ''} ${pat[i][s] && lens[i][s] > 1 ? 'long' : ''} ${tail[s] ? 'tail' : ''} ${s == cur ? 'now' : ''}" data-r="${i}" data-s="${s}" aria-label="Pad ${LABELS[i]} pas ${s + 1}"></button>`;
   }
   h += `<div class="lab">Punch FX</div>`;
   for (let s = 0; s < STEPS; s++) { const f = sc.fx[s]; h += `<button class="st fx ${f >= 0 ? 'v2' : ''} ${s == cur ? 'now' : ''}" data-fx="${s}" title="${f >= 0 ? FX[f].d : ''}" aria-label="Punch FX pas ${s + 1}">${f >= 0 ? f + 1 : ''}</button>`; }
@@ -61,6 +65,7 @@ function drawMix() {
   $('mix').innerHTML = S.mix.map((c, i) => `<div class="strip"><h3>${GROUPS[i]} <small style="font-weight:400;color:var(--mute)">${GROUP_DESC[i]}</small></h3>
      <div class="meter"><i id="gm${i}"></i></div>
      ${[['Volume', 'vol'], ['Filtre', 'cut'], ['Délai', 'dly'], ['Réverb', 'rev']].map(([l, k]) => `<label>${l}<input type="range" min="0" max="1" step=".01" value="${c[k]}" data-mx="${i}" data-k="${k}" data-learn="mix:${i}:${k}"></label>`).join('')}
+     <label>Gate (pas)<select data-gate="${i}">${GATES.map(([v, l]) => `<option value="${v}" ${Math.abs((c.gate ?? .9) - v) < .01 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
      <div class="ms"><button class="${c.mute ? 'on' : ''}" data-mute="${i}" data-learn="mute:${i}">Mute</button><button class="${c.solo ? 'on' : ''}" data-solo="${i}" data-learn="solo:${i}">Solo</button></div></div>`).join('') +
     `<div class="strip m master"><h3>Master</h3>
      ${sl('Seuil comp.', 'thr', -50, 0, 1)}${sl('Ratio', 'ratio', 1, 20, .5)}${sl('Attaque', 'att', 1, 100, 1)}${sl('Relâche', 'rel', 20, 1000, 10)}${sl('Gain', 'mk', 0, 18, .5)}${sl('Plafond limiteur', 'ceil', -12, 0, .5)}
@@ -188,7 +193,10 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (d.g != null) { G = +d.g; drawGroups(); drawGrid(); }
   else if (d.p != null) { S.scenes[editScene()].p[G] = +d.p; save(); drawGroups(); drawGrid(); drawScenes(); }
-  else if (d.r != null) { const c = S.pats[G][curPat(G)][d.r], s = +d.s; c[s] = c[s] ? 0 : e.shiftKey ? 3 : e.altKey ? 1 : 2; pad = +d.r; save(); drawGrid(); drawGroups(); }
+  else if (d.r != null) {
+    if (dragDone) { dragDone = false; return; }
+    const c = S.pats[G][curPat(G)][d.r], s = +d.s;
+    if (!c[s]) lensOf(G, curPat(G))[d.r][s] = 0; c[s] = c[s] ? 0 : e.shiftKey ? 3 : e.altKey ? 1 : 2; pad = +d.r; save(); drawGrid(); drawGroups(); }
   else if (d.fx != null) { const a = S.scenes[T.scene].fx, s = +d.fx; a[s] = a[s] >= FX.length - 1 ? -1 : a[s] + 1; save(); drawGrid(); }
   else if (d.x != null || d.y != null) { const k = d.x != null ? 'x' : 'y', s = +(d.x ?? d.y), a = S.scenes[T.scene][k]; a[s] = a[s] < 0 ? +$('cc' + k).value : -1; save(); drawGrid(); }
   else if (d.sc != null) { T.nextScene = +d.sc; if (!T.playing) { T.scene = T.nextScene; drawGrid(); drawGroups(); } drawScenes(); msg(T.playing ? `Scène ${T.nextScene + 1} en attente (fin de mesure).` : `Scène ${T.nextScene + 1}.`); }
@@ -227,6 +235,7 @@ $('mix').addEventListener('input', e => {
   else if (d.ms) { S.master[d.ms] = +e.target.value; $('v' + d.ms).textContent = e.target.value + UNITS[d.ms]; au.applyMaster(); }
   save();
 });
+$('mix').addEventListener('change', e => { const g = e.target.dataset.gate; if (g != null) { S.mix[g].gate = +e.target.value; save(); } });
 $('sceneEd').addEventListener('change', e => { const i = e.target.dataset.sp; if (i == null) return; S.scenes[editScene()].p[i] = +e.target.value; save(); drawGroups(); drawGrid(); });
 $('song').addEventListener('change', e => { const d = e.target.dataset; if (d.rs != null) S.song[d.rs].s = +e.target.value; if (d.rr != null) S.song[d.rr].r = Math.max(1, Math.min(99, +e.target.value || 1)); save(); });
 $('addRow').onclick = () => { S.song.push({ s: editScene(), r: 1 }); save(); drawSong(); };
@@ -329,9 +338,24 @@ setInterval(() => {
   const l = au.levels(); hot = l && l.out > 97 ? hot + 1 : 0;
   if (hot >= 8) { au.setMonitor(false); audioWarn(); msg('Larsen détecté : écoute de l\'entrée coupée. Vérifie que la sortie audio n\'est pas le KO II et que le KO II est en 510.'); hot = 0; }
 }, 100);
-$('clr').onclick = () => { S.pats[G][curPat(G)] = blankPattern(); save(); drawGrid(); };
-$('copy').onclick = () => { clip = JSON.stringify(S.pats[G][curPat(G)]); toast('Pattern copié.'); };
-$('paste').onclick = () => { if (clip) { S.pats[G][curPat(G)] = JSON.parse(clip); save(); drawGrid(); toast('Pattern collé.'); } };
+$('clr').onclick = () => { S.pats[G][curPat(G)] = blankPattern(); S.lens[G + ':' + curPat(G)] = blankLens(); save(); drawGrid(); };
+$('copy').onclick = () => { clip = JSON.stringify({ p: S.pats[G][curPat(G)], l: lensOf(G, curPat(G)) }); toast('Pattern copié.'); };
+$('paste').onclick = () => { if (clip) { const c = JSON.parse(clip); S.pats[G][curPat(G)] = c.p || c; S.lens[G + ':' + curPat(G)] = c.l || blankLens(); save(); drawGrid(); toast('Pattern collé.'); } };
+// Tirer une note : appuyer sur un pas allumé et glisser vers la droite. Revenir sur le pas de départ rend le gate du groupe.
+let drag = null, dragDone = false;
+$('grid').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.st[data-r]'); if (!b || e.shiftKey || e.altKey || learn.on) return;
+  const r = +b.dataset.r, s = +b.dataset.s; if (!S.pats[G][curPat(G)][r][s]) return;
+  drag = { r, s, len: lensOf(G, curPat(G))[r][s], moved: false };
+});
+$('grid').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.st[data-r]'); if (!el || +el.dataset.r !== drag.r) return;
+  const s2 = +el.dataset.s; if (s2 < drag.s) return;
+  const len = s2 === drag.s ? 0 : s2 - drag.s + 1;
+  if (len !== lensOf(G, curPat(G))[drag.r][drag.s] || drag.moved) { drag.moved = drag.moved || s2 !== drag.s; lensOf(G, curPat(G))[drag.r][drag.s] = len; drawGrid(); }
+});
+window.addEventListener('pointerup', () => { if (drag) { if (drag.moved) { dragDone = true; save(); setTimeout(() => dragDone = false, 0); } drag = null; } });
 $('clrFx').onclick = () => { const s = S.scenes[T.scene]; s.fx.fill(-1); s.x.fill(-1); s.y.fill(-1); save(); drawGrid(); };
 $('exp').onclick = () => {
   const j = JSON.stringify(S); $('json').value = j;

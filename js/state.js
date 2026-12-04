@@ -21,6 +21,10 @@ export const FX = [
 ];
 export const SEQFX = { REPEAT: 6, RATCH: 7, PITCH: 8, SWAP: 9 };
 
+// Longueur des notes, en pas, par groupe et pattern (clé « g:p ») : 0 = gate du groupe.
+export const blankLens = () => Array.from({ length: 12 }, () => Array(STEPS).fill(0));
+export function lensOf(g, p) { S.lens = S.lens || {}; return S.lens[g + ':' + p] || (S.lens[g + ':' + p] = blankLens()); }
+export const GATES = [[.25, '1/4'], [.5, '1/2'], [.9, '1'], [1.9, '2'], [3.9, '4'], [7.9, '8'], [15.9, '16']];
 export const blankPattern = () => Array.from({ length: 12 }, () => Array(STEPS).fill(0));
 const blankScene = () => ({ p: [0, 0, 0, 0], fx: Array(STEPS).fill(-1), x: Array(STEPS).fill(-1), y: Array(STEPS).fill(-1) });
 
@@ -39,7 +43,7 @@ export function demo() {
   return {
     v: 1, bpm: 96, swing: 0, pats, scenes,
     song: [{ s: 0, r: 2 }, { s: 1, r: 4 }, { s: 0, r: 2 }], loop: false,
-    mix: GROUPS.map((g, i) => ({ vol: .8, mute: false, solo: false, cut: 1, dly: i == 3 ? .3 : 0, rev: i == 1 ? .25 : 0 })),
+    lens: {}, mix: GROUPS.map((g, i) => ({ gate: .9, vol: .8, mute: false, solo: false, cut: 1, dly: i == 3 ? .3 : 0, rev: i == 1 ? .25 : 0 })),
     master: { thr: -18, ratio: 4, att: 10, rel: 150, mk: 3, ceil: -1 },
     // MIDI : canal du KO II, horloge, ports choisis (par nom pour survivre au rebranchement)
     ch: 1, clock: true, clockMode: 'master', outName: '', inName: '', engine: 'int', offsetMs: 0, koWrite: true, clockIdle: true, key: { root: 0, mode: 'aeolian' }, style: '',
