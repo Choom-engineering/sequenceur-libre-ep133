@@ -4,6 +4,10 @@ Séquenceur web **gratuit et communautaire** pour le sampler EP-133 K.O. II, en 
 
 Projet indépendant, non affilié à teenage engineering. Aucun logo ni élément de marque n'est utilisé.
 
+## En ligne
+
+https://choom-engineering.github.io/sequenceur-libre-ep133/ (publié par GitHub Pages à chaque push sur `main`). Ouvrir dans Chrome ou Edge, cliquer « Activer le MIDI » et accepter l'accès aux appareils MIDI.
+
 ## Ce que fait l'app
 
 - **Séquenceur** : 4 groupes (A à D) × 12 pads, 8 patterns de 16 pas par groupe, accents et notes douces, swing.
