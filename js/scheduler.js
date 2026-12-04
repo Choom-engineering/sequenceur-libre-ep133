@@ -1,0 +1,148 @@
+// Ordonnanceur (même principe que SQZ) : un Worker réveille la boucle, qui calcule
+// les 120 prochaines millisecondes et horodate chaque note, chaque CC et chaque
+// impulsion d'horloge (24 PPQN). Gère les scènes, le mode song et l'automation
+// des punch FX. En esclave, l'app suit l'horloge du KO II.
+
+import { S, STEPS, VEL } from './state.js';
+import { send, MSG, panic, onMidiIn } from './midi.js';
+import * as au from './audio.js';
+
+const LOOKAHEAD_MS = 120, TICK_MS = 25, PPQN = 24, PULSES_PER_STEP = PPQN / 4;
+
+export const transport = {
+  playing: false, step: 0, nextTime: 0,
+  scene: 0, nextScene: 0, songMode: false, songPos: 0, songRep: 0, started: false,
+  outId: null, slaveBpm: null,
+  onStep: null,     // (step, scene, songPos) appelé à l'instant où le pas sonne
+  onEnd: null,
+};
+export const autoFx = new Set();   // punch FX lancés par l'automation (et non par la main)
+export const heldFx = new Set();   // punch FX tenus à la main
+
+const worker = new Worker(new URL('./clock-worker.js', import.meta.url));
+worker.onmessage = () => tick();
+export const stepMs = () => 60000 / S.bpm / 4;
+const curPat = g => S.scenes[transport.scene].p[g];
+
+function audible(g) { const solo = S.mix.some(m => m.solo), m = S.mix[g]; return !m.mute && (!solo || m.solo); }
+
+// Joue un pad : moteur interne, KO II en MIDI, ou les deux.
+export function trigger(g, i, vel, atMs) {
+  if (S.engine !== 'midi') au.playPad(g, i, vel, au.perfToCtx(atMs));
+  if (S.engine !== 'int' && transport.outId && audible(g)) {
+    const note = 36 + g * 12 + i, when = atMs + (S.offsetMs || 0);
+    send(transport.outId, MSG.noteOn(S.ch, note, vel), when);
+    send(transport.outId, MSG.noteOff(S.ch, note), when + stepMs() * .9);
+  }
+}
+export function sendXY(k, v, when) { if (transport.outId) send(transport.outId, MSG.cc(S.ch, k === 'x' ? 12 : 13, v), when); }
+
+function at(ms, fn) { setTimeout(fn, Math.max(0, ms - performance.now())); }
+function punchAuto(i, on, ms) {
+  at(ms, () => {
+    if (on) { autoFx.add(i); au.setPunch(i, true); }
+    else if (autoFx.has(i)) { autoFx.delete(i); if (!heldFx.has(i)) au.setPunch(i, false); }
+    transport.onFx?.();
+  });
+}
+
+function barStart() {
+  const t = transport;
+  if (t.songMode && S.song.length) {
+    if (t.started && ++t.songRep >= S.song[t.songPos].r) {
+      t.songRep = 0; t.songPos++;
+      if (t.songPos >= S.song.length) { if (S.loop) t.songPos = 0; else { stop(); t.onEnd?.(); return false; } }
+    }
+    t.scene = S.song[Math.min(t.songPos, S.song.length - 1)].s;
+  } else t.scene = t.nextScene;
+  t.started = true;
+  return true;
+}
+
+function playStep(st, atMs) {
+  const t = atMs + (st % 2 ? stepMs() * S.swing / 100 : 0);
+  for (let g = 0; g < 4; g++) {
+    const pat = S.pats[g][curPat(g)];
+    for (let i = 0; i < 12; i++) if (pat[i][st]) trigger(g, i, VEL[pat[i][st]], t);
+  }
+  const sc = S.scenes[transport.scene], pf = sc.fx[(st + STEPS - 1) % STEPS], cf = sc.fx[st];
+  if (pf >= 0 && pf !== cf) punchAuto(pf, false, t);
+  if (cf >= 0) punchAuto(cf, true, t);
+  if (sc.x[st] >= 0) sendXY('x', sc.x[st], t);
+  if (sc.y[st] >= 0) sendXY('y', sc.y[st], t);
+  const { scene, songPos } = transport;
+  at(t, () => transport.onStep?.(st, scene, songPos));
+}
+
+function advance(atMs) {
+  if (transport.step === 0 && !barStart()) return false;
+  playStep(transport.step, atMs);
+  transport.step = (transport.step + 1) % STEPS;
+  return true;
+}
+
+function tick() {
+  if (!transport.playing || S.clockMode !== 'master') return;
+  const now = performance.now();
+  while (transport.playing && transport.nextTime < now + LOOKAHEAD_MS) {
+    const atMs = transport.nextTime, dur = stepMs();
+    if (S.clock && transport.outId) for (let k = 0; k < PULSES_PER_STEP; k++) send(transport.outId, MSG.clock, atMs + k * dur / PULSES_PER_STEP);
+    if (!advance(atMs)) return;
+    transport.nextTime += dur;
+  }
+}
+
+function reset() { Object.assign(transport, { step: 0, songPos: 0, songRep: 0, started: false }); }
+
+export function play() {
+  if (transport.playing) return;
+  au.initAudio(); au.applyMaster();
+  transport.playing = true; reset();
+  if (S.clockMode === 'slave') return;   // on attend le Start du KO II
+  const start = performance.now() + 40;
+  if (S.clock && transport.outId) { send(transport.outId, MSG.spp(0), start - 2); send(transport.outId, MSG.start, start); }
+  transport.nextTime = start;
+  worker.postMessage({ cmd: 'start', interval: TICK_MS });
+  tick();
+}
+
+export function stop() {
+  const was = transport.playing;
+  transport.playing = false;
+  worker.postMessage({ cmd: 'stop' });
+  if (transport.outId) { if (S.clockMode === 'master' && S.clock && was) send(transport.outId, MSG.stop); panic(transport.outId); }
+  for (const i of autoFx) if (!heldFx.has(i)) au.setPunch(i, false);
+  autoFx.clear();
+  transport.onStep?.(-1, transport.scene, transport.songPos);
+}
+
+// Pas le plus proche de maintenant, pour l'enregistrement en direct.
+let lastStepAt = 0, lastStep = 0;
+export function markStep(st) { lastStep = st; lastStepAt = performance.now(); }
+export function nearestStep() {
+  const d = performance.now() - lastStepAt;
+  return d > stepMs() / 2 ? (lastStep + 1) % STEPS : lastStep;
+}
+
+// ---------------------------------------------------------------- esclave
+let pulses = 0, lastPulse = 0; const intervals = [];
+export let clockInId = null;
+export function setClockIn(id) { clockInId = id; }
+onMidiIn((portId, data, ts) => {
+  if (S.clockMode !== 'slave' || portId !== clockInId) return;
+  const s = data[0];
+  if (s === 0xfa || s === 0xfb) {
+    if (s === 0xfa) { pulses = 0; reset(); }
+    au.initAudio(); transport.playing = true;
+  } else if (s === 0xfc) stop();
+  else if (s === 0xf8) {
+    if (lastPulse) {
+      intervals.push(ts - lastPulse); if (intervals.length > 48) intervals.shift();
+      transport.slaveBpm = 60000 / (intervals.reduce((a, b) => a + b, 0) / intervals.length * PPQN);
+    }
+    lastPulse = ts;
+    if (!transport.playing) return;
+    if (pulses % PULSES_PER_STEP === 0) advance(performance.now());
+    pulses++;
+  }
+});

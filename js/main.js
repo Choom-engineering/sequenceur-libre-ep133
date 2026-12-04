@@ -1,0 +1,261 @@
+// Interface : pads, grille, scènes, song, mixeur, punch FX, MIDI et MIDI Learn.
+
+import { S, save, replace, demo, blankPattern, STEPS, GROUPS, GROUP_DESC, LABELS, ROWS, PADPOS, FX } from './state.js';
+import { midi, startMidi, onMidiIn, describe, matchPort } from './midi.js';
+import * as au from './audio.js';
+import { transport as T, play, stop, trigger, sendXY, nearestStep, markStep, autoFx, heldFx, setClockIn } from './scheduler.js';
+import { learn, bind, unbind, findMappings, mappings } from './learn.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KO_HINTS = ['EP-133', 'EP–133', 'K.O. II', 'KO II', 'EP133'];
+let G = 0, pad = 3, rec = false, clip = null;
+const msg = t => $('dMsg').textContent = t;
+let toastT; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2200); }
+const curPat = g => S.scenes[T.scene].p[g];
+const editScene = () => T.playing ? T.scene : T.nextScene;
+
+// ---------------------------------------------------------------- rendu
+function drawGroups() {
+  $('groups').innerHTML = GROUPS.map((g, i) => `<button class="${i == G ? 'on' : ''}" data-g="${i}" title="${GROUP_DESC[i]}">${g}</button>`).join('');
+  $('pats').innerHTML = Array.from({ length: 8 }, (_, i) => `<button class="${i == curPat(G) ? 'on' : ''}" data-p="${i}" aria-label="Pattern ${i + 1}">${i + 1}</button>`).join('');
+  $('pads').innerHTML = PADPOS.map(i => `<div class="pad ${i == pad ? 'sel' : ''}" role="button" tabindex="0" data-i="${i}">${LABELS[i]}<small>${au.padName(G, i)}</small></div>`).join('');
+}
+function drawGrid(cur = -1) {
+  const P = curPat(G), pat = S.pats[G][P], sc = S.scenes[T.scene];
+  $('gridTitle').textContent = `Groupe ${GROUPS[G]} · ${GROUP_DESC[G]} · pattern ${P + 1} · scène ${T.scene + 1}`;
+  let h = '';
+  for (const i of ROWS) {
+    h += `<div class="lab ${i == pad ? 'sel' : ''}" data-i="${i}">${LABELS[i]} ${au.padName(G, i)}</div>`;
+    for (let s = 0; s < STEPS; s++) h += `<button class="st ${pat[i][s] ? 'v' + pat[i][s] : ''} ${s == cur ? 'now' : ''}" data-r="${i}" data-s="${s}" aria-label="Pad ${LABELS[i]} pas ${s + 1}"></button>`;
+  }
+  h += `<div class="lab">Punch FX</div>`;
+  for (let s = 0; s < STEPS; s++) { const f = sc.fx[s]; h += `<button class="st fx ${f >= 0 ? 'v2' : ''} ${s == cur ? 'now' : ''}" data-fx="${s}" title="${f >= 0 ? FX[f].d : ''}" aria-label="Punch FX pas ${s + 1}">${f >= 0 ? f + 1 : ''}</button>`; }
+  for (const k of ['x', 'y']) {
+    h += `<div class="lab">KO ${k.toUpperCase()}</div>`;
+    for (let s = 0; s < STEPS; s++) { const v = sc[k][s]; h += `<button class="st fx ${v >= 0 ? 'v1' : ''} ${s == cur ? 'now' : ''}" data-${k}="${s}" title="${v >= 0 ? v : ''}" aria-label="CC ${k} pas ${s + 1}">${v >= 0 ? Math.round(v / 13) : ''}</button>`; }
+  }
+  $('grid').innerHTML = h;
+}
+function drawScenes() {
+  const cur = editScene();
+  $('scenes').innerHTML = S.scenes.map((s, i) => `<button class="${i == cur ? 'on' : ''}" data-sc="${i}">${i + 1}</button>`).join('');
+  const s = S.scenes[cur];
+  $('sceneEd').innerHTML = GROUPS.map((g, i) => `<label class="f">${g} <select data-sp="${i}">${Array.from({ length: 8 }, (_, k) => `<option value="${k}" ${k == s.p[i] ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></label>`).join('');
+}
+function drawSong(cur = -1) {
+  $('song').innerHTML = S.song.map((r, i) => `<li class="${i == cur ? 'now' : ''}"><span class="n">${String(i + 1).padStart(2, '0')}</span>
+    <select data-rs="${i}" aria-label="Scène">${S.scenes.map((_, k) => `<option value="${k}" ${k == r.s ? 'selected' : ''}>Scène ${k + 1}</option>`).join('')}</select>
+    <label class="f">× <input type="number" min="1" max="99" value="${r.r}" data-rr="${i}" style="width:70px"></label>
+    <button data-up="${i}" aria-label="Monter">↑</button><button data-del="${i}" aria-label="Supprimer">✕</button></li>`).join('') || '<li class="hint">Song vide. Ajoute une ligne.</li>';
+  $('loopSong').checked = !!S.loop;
+}
+const UNITS = { thr: ' dB', ratio: ':1', att: ' ms', rel: ' ms', mk: ' dB', ceil: ' dB' };
+function drawMix() {
+  const m = S.master, sl = (lab, k, min, max, step) => `<label>${lab} <span id="v${k}">${m[k]}${UNITS[k]}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${m[k]}" data-ms="${k}" data-learn="ms:${k}"></label>`;
+  $('mix').innerHTML = S.mix.map((c, i) => `<div class="strip"><h3>${GROUPS[i]} <small style="font-weight:400;color:var(--mute)">${GROUP_DESC[i]}</small></h3>
+     <div class="meter"><i id="gm${i}"></i></div>
+     ${[['Volume', 'vol'], ['Filtre', 'cut'], ['Délai', 'dly'], ['Réverb', 'rev']].map(([l, k]) => `<label>${l}<input type="range" min="0" max="1" step=".01" value="${c[k]}" data-mx="${i}" data-k="${k}" data-learn="mix:${i}:${k}"></label>`).join('')}
+     <div class="ms"><button class="${c.mute ? 'on' : ''}" data-mute="${i}" data-learn="mute:${i}">Mute</button><button class="${c.solo ? 'on' : ''}" data-solo="${i}" data-learn="solo:${i}">Solo</button></div></div>`).join('') +
+    `<div class="strip m master"><h3>Master</h3>
+     ${sl('Seuil comp.', 'thr', -50, 0, 1)}${sl('Ratio', 'ratio', 1, 20, .5)}${sl('Attaque', 'att', 1, 100, 1)}${sl('Relâche', 'rel', 20, 1000, 10)}${sl('Gain', 'mk', 0, 18, .5)}${sl('Plafond limiteur', 'ceil', -12, 0, .5)}
+     <label class="full">Réduction de gain (comp.)<div class="meter"><i id="grc"></i></div></label>
+     <label class="full">Sortie<div class="meter"><i id="mout"></i></div></label></div>`;
+}
+function drawPunch() {
+  $('punch').innerHTML = FX.map((f, i) => `<div class="pk ${au.punchOn.has(i) ? 'on' : ''}" role="button" tabindex="0" data-pk="${i}" data-learn="pk:${i}">${f.n}<small>${f.d} · touche ${f.k}</small></div>`).join('') +
+    `<div class="xy"><label>KO II effet X (CC12) <input type="range" min="0" max="127" value="64" id="ccx" data-learn="cc:x"></label><label>KO II effet Y (CC13) <input type="range" min="0" max="127" value="64" id="ccy" data-learn="cc:y"></label></div>`;
+}
+const refreshPunch = () => document.querySelectorAll('.pk').forEach((b, j) => b.classList.toggle('on', au.punchOn.has(j)));
+function drawMaps() {
+  const l = mappings(S);
+  $('maps').innerHTML = l.length ? l.map((m, i) => `<li>${esc(m.label)} ← CC ${m.cc} · canal ${m.ch}${m.port ? ' · ' + esc(m.port) : ''}<button data-unmap="${i}">Retirer</button></li>`).join('') : '<li class="hint">Aucune liaison. Clique « MIDI Learn », puis un réglage, puis tourne un potard.</li>';
+}
+function drawAll() {
+  drawGroups(); drawGrid(); drawScenes(); drawSong(); drawMix(); drawPunch(); drawMaps();
+  $('bpm').value = S.bpm; $('swing').value = S.swing; $('dBpm').textContent = S.bpm; $('ch').value = S.ch; $('clock').checked = S.clock;
+  $('clockMode').value = S.clockMode; $('engine').value = S.engine; $('offset').value = S.offsetMs || 0;
+}
+function flash(g, i) { if (g != G) return; const el = document.querySelector(`.pad[data-i="${i}"]`); if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 110); } }
+
+// ---------------------------------------------------------------- transport
+T.onStep = (st, scene, songPos) => {
+  if (st < 0) { $('dStep').textContent = '--'; $('play').classList.remove('on'); $('play').textContent = '▶ Lecture'; drawGrid(); return; }
+  markStep(st);
+  $('dStep').textContent = String(st + 1).padStart(2, '0'); $('dScene').textContent = scene + 1;
+  $('dSong').textContent = T.songMode && S.song.length ? String(songPos + 1).padStart(2, '0') : '--';
+  if (S.clockMode === 'slave' && T.slaveBpm) $('dBpm').textContent = T.slaveBpm.toFixed(1);
+  if (st == 0) { drawGrid(st); drawScenes(); drawGroups(); if (T.songMode) drawSong(songPos); }
+  else {
+    document.querySelectorAll('.st.now').forEach(e => e.classList.remove('now'));
+    document.querySelectorAll(`.st[data-s="${st}"],.st[data-fx="${st}"],.st[data-x="${st}"],.st[data-y="${st}"]`).forEach(e => e.classList.add('now'));
+  }
+  const pat = S.pats[G][S.scenes[scene].p[G]]; pat.forEach((r, i) => { if (r[st]) flash(G, i); });
+};
+T.onFx = refreshPunch;
+T.onEnd = () => msg('Fin du song.');
+function toggle() {
+  if (T.playing) { stop(); return; }
+  play(); $('play').classList.add('on'); $('play').textContent = '■ Stop';
+  msg(S.clockMode === 'slave' ? 'En attente du Start du KO II (horloge esclave).' : T.songMode ? 'Lecture du song.' : 'Lecture de la scène en boucle.');
+}
+
+function meters() {
+  requestAnimationFrame(meters);
+  const l = au.levels(); if (!l) return;
+  l.groups.forEach((v, i) => { const e = $('gm' + i); if (e) e.style.width = v + '%'; });
+  const o = $('mout'); if (o) o.style.width = l.out + '%';
+  const r = $('grc'); if (r) r.style.width = l.gr + '%';
+}
+
+// ---------------------------------------------------------------- pads, punch
+function hitPad(i) {
+  au.initAudio(); pad = i; trigger(G, i, 100, performance.now() + 5); flash(G, i);
+  if (rec && T.playing) { S.pats[G][curPat(G)][i][nearestStep()] = 2; save(); }
+  drawGrid(); document.querySelectorAll('.pad').forEach(p => p.classList.toggle('sel', +p.dataset.i == pad));
+}
+function pkDown(i) { au.initAudio(); heldFx.add(i); au.setPunch(i, true); refreshPunch(); if (rec && T.playing) { S.scenes[T.scene].fx[nearestStep()] = i; save(); } }
+function pkUp(i) { heldFx.delete(i); if (!autoFx.has(i)) au.setPunch(i, false); refreshPunch(); }
+function setXY(k, v) { sendXY(k, v); const el = $('cc' + k); if (el) el.value = v; if (rec && T.playing) { S.scenes[T.scene][k][nearestStep()] = v; save(); } }
+
+// ---------------------------------------------------------------- MIDI
+function fillPorts() {
+  const o = midi.outputs.filter(p => p.state !== 'disconnected'), i = midi.inputs.filter(p => p.state !== 'disconnected');
+  $('midiOut').innerHTML = '<option value="">Sortie MIDI</option>' + o.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  $('midiIn').innerHTML = '<option value="">Entrée MIDI</option>' + i.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  const byName = (l, n) => n && l.find(p => p.name === n)?.id;
+  T.outId = byName(o, S.outName) || matchPort(o, KO_HINTS) || null;
+  const inId = byName(i, S.inName) || matchPort(i, KO_HINTS) || null;
+  $('midiOut').value = T.outId || ''; $('midiIn').value = inId || ''; setClockIn(inId); inPort = inId;
+  msg(midi.error || (o.length ? `MIDI prêt : ${o.length} sortie(s). ${T.outId ? 'KO II trouvé.' : 'Choisis la sortie du KO II.'}` : 'Aucun appareil MIDI. Branche le KO II en USB.'));
+}
+let inPort = null;
+midi.onchange(fillPorts);
+async function connectMidi() {
+  const ok = await startMidi(); fillPorts();
+  if (ok) { $('midiBtn').classList.add('on'); if (T.outId && S.engine === 'int') { S.engine = 'midi'; $('engine').value = 'midi'; save(); } }
+}
+const portName = id => midi.inputs.find(p => p.id === id)?.name || '';
+onMidiIn((portId, data) => {
+  const [s, a, b] = data; if (s >= 0xf8) return;
+  $('dIn').textContent = 'MIDI reçu : ' + describe(data);
+  const type = s & 0xf0, ch = (s & 15) + 1;
+  if (type === 0xb0) {
+    if (learn.on && learn.target) {
+      bind(S, portName(portId), ch, a, learn.target, learn.targetLabel); save(); drawMaps();
+      toast(`${learn.targetLabel} ← CC ${a}`); learn.target = null; document.querySelectorAll('[data-learn].target').forEach(e => e.classList.remove('target')); return;
+    }
+    for (const m of findMappings(S, portName(portId), ch, a)) applyTarget(m.target, b);
+    return;
+  }
+  if (portId !== inPort) return;
+  if (type === 0x90 && b > 0 && a >= 36 && a <= 83) {
+    const g = Math.floor((a - 36) / 12), i = (a - 36) % 12; flash(g, i);
+    if (rec && T.playing) { S.pats[g][curPat(g)][i][nearestStep()] = b > 110 ? 3 : 2; save(); if (g == G) drawGrid(); }
+  }
+});
+function applyTarget(t, v) {
+  const [k, a, b] = t.split(':'), n = v / 127;
+  if (k === 'bpm') { S.bpm = Math.round(60 + n * 120); $('bpm').value = S.bpm; $('dBpm').textContent = S.bpm; au.applyMaster(); }
+  else if (k === 'mix') { S.mix[a][b] = n; au.applyMix(); const e = document.querySelector(`[data-mx="${a}"][data-k="${b}"]`); if (e) e.value = n; }
+  else if (k === 'ms') { const e = document.querySelector(`[data-ms="${a}"]`); if (!e) return; const val = +e.min + n * (+e.max - +e.min); S.master[a] = Math.round(val / +e.step) * +e.step; e.value = S.master[a]; $('v' + a).textContent = S.master[a] + UNITS[a]; au.applyMaster(); }
+  else if (k === 'mute' || k === 'solo') { S.mix[a][k] = v > 63; au.applyMix(); drawMix(); }
+  else if (k === 'pk') { v > 63 ? (heldFx.has(+a) || pkDown(+a)) : pkUp(+a); }
+  else if (k === 'cc') setXY(a, v);
+  save();
+}
+
+// ---------------------------------------------------------------- événements
+document.addEventListener('click', e => {
+  if (learn.on) {
+    const l = e.target.closest('[data-learn]');
+    if (l) {
+      e.preventDefault(); e.stopPropagation();
+      document.querySelectorAll('[data-learn].target').forEach(x => x.classList.remove('target')); l.classList.add('target');
+      learn.target = l.dataset.learn; learn.targetLabel = labelOf(l.dataset.learn); msg(`Tourne un potard pour : ${learn.targetLabel}`); return;
+    }
+  }
+  const b = e.target.closest('[data-g],[data-p],[data-r],[data-fx],[data-x],[data-y],[data-sc],[data-up],[data-del],[data-mute],[data-solo],[data-unmap],.lab[data-i]'); if (!b) return;
+  const d = b.dataset;
+  if (d.g != null) { G = +d.g; drawGroups(); drawGrid(); }
+  else if (d.p != null) { S.scenes[editScene()].p[G] = +d.p; save(); drawGroups(); drawGrid(); drawScenes(); }
+  else if (d.r != null) { const c = S.pats[G][curPat(G)][d.r], s = +d.s; c[s] = c[s] ? 0 : e.shiftKey ? 3 : e.altKey ? 1 : 2; pad = +d.r; save(); drawGrid(); drawGroups(); }
+  else if (d.fx != null) { const a = S.scenes[T.scene].fx, s = +d.fx; a[s] = a[s] >= FX.length - 1 ? -1 : a[s] + 1; save(); drawGrid(); }
+  else if (d.x != null || d.y != null) { const k = d.x != null ? 'x' : 'y', s = +(d.x ?? d.y), a = S.scenes[T.scene][k]; a[s] = a[s] < 0 ? +$('cc' + k).value : -1; save(); drawGrid(); }
+  else if (d.sc != null) { T.nextScene = +d.sc; if (!T.playing) { T.scene = T.nextScene; drawGrid(); drawGroups(); } drawScenes(); msg(T.playing ? `Scène ${T.nextScene + 1} en attente (fin de mesure).` : `Scène ${T.nextScene + 1}.`); }
+  else if (d.up != null) { const i = +d.up; if (i > 0) { [S.song[i - 1], S.song[i]] = [S.song[i], S.song[i - 1]]; save(); drawSong(); } }
+  else if (d.del != null) { S.song.splice(+d.del, 1); save(); drawSong(); }
+  else if (d.mute != null) { S.mix[d.mute].mute = !S.mix[d.mute].mute; save(); au.applyMix(); drawMix(); }
+  else if (d.solo != null) { S.mix[d.solo].solo = !S.mix[d.solo].solo; save(); au.applyMix(); drawMix(); }
+  else if (d.unmap != null) { unbind(S, +d.unmap); save(); drawMaps(); }
+  else if (d.i != null) { pad = +d.i; drawGrid(); drawGroups(); }
+}, true);
+function labelOf(t) {
+  const [k, a, b] = t.split(':');
+  if (k === 'bpm') return 'Tempo';
+  if (k === 'mix') return `${GROUPS[a]} ${{ vol: 'volume', cut: 'filtre', dly: 'délai', rev: 'réverb' }[b]}`;
+  if (k === 'ms') return `Master ${{ thr: 'seuil', ratio: 'ratio', att: 'attaque', rel: 'relâche', mk: 'gain', ceil: 'plafond' }[a]}`;
+  if (k === 'mute' || k === 'solo') return `${GROUPS[a]} ${k}`;
+  if (k === 'pk') return `Punch ${FX[a].n}`;
+  return `KO II effet ${a.toUpperCase()}`;
+}
+document.addEventListener('pointerdown', e => { if (learn.on && e.target.closest('[data-learn]')) e.preventDefault(); }, true);
+$('pads').addEventListener('pointerdown', e => { const p = e.target.closest('.pad'); if (p && !learn.on) hitPad(+p.dataset.i); });
+$('pads').addEventListener('keydown', e => { const p = e.target.closest('.pad'); if (p && (e.key == 'Enter' || e.key == ' ')) { e.preventDefault(); hitPad(+p.dataset.i); } });
+$('punch').addEventListener('pointerdown', e => { const p = e.target.closest('.pk'); if (p && !learn.on) { try { p.setPointerCapture(e.pointerId); } catch (_) {} pkDown(+p.dataset.pk); } });
+for (const ev of ['pointerup', 'pointercancel']) $('punch').addEventListener(ev, e => { const p = e.target.closest('.pk'); if (p && heldFx.has(+p.dataset.pk)) pkUp(+p.dataset.pk); });
+$('punch').addEventListener('input', e => { const k = e.target.id == 'ccx' ? 'x' : e.target.id == 'ccy' ? 'y' : null; if (k) setXY(k, +e.target.value); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea')) return;
+  const n = +e.key;
+  if (n >= 1 && n <= 6 && !e.repeat) pkDown(n - 1);
+  else if (e.code == 'Space' && !e.target.closest('button,.pad,.pk')) { e.preventDefault(); toggle(); }
+});
+document.addEventListener('keyup', e => { const n = +e.key; if (n >= 1 && n <= 6) pkUp(n - 1); });
+$('mix').addEventListener('input', e => {
+  const d = e.target.dataset;
+  if (d.mx != null) { S.mix[d.mx][d.k] = +e.target.value; au.applyMix(); }
+  else if (d.ms) { S.master[d.ms] = +e.target.value; $('v' + d.ms).textContent = e.target.value + UNITS[d.ms]; au.applyMaster(); }
+  save();
+});
+$('sceneEd').addEventListener('change', e => { const i = e.target.dataset.sp; if (i == null) return; S.scenes[editScene()].p[i] = +e.target.value; save(); drawGroups(); drawGrid(); });
+$('song').addEventListener('change', e => { const d = e.target.dataset; if (d.rs != null) S.song[d.rs].s = +e.target.value; if (d.rr != null) S.song[d.rr].r = Math.max(1, Math.min(99, +e.target.value || 1)); save(); });
+$('addRow').onclick = () => { S.song.push({ s: editScene(), r: 1 }); save(); drawSong(); };
+$('loopSong').onchange = e => { S.loop = e.target.checked; save(); };
+$('play').onclick = toggle;
+$('rec').onclick = () => { rec = !rec; $('rec').classList.toggle('on', rec); msg(rec ? 'Enregistrement : joue les pads, les punch FX ou les curseurs X/Y.' : 'Enregistrement arrêté.'); };
+$('mode').onclick = () => { T.songMode = !T.songMode; $('mode').textContent = 'Mode : ' + (T.songMode ? 'Song' : 'Pattern'); $('mode').classList.toggle('on', T.songMode); if (!T.songMode) { $('dSong').textContent = '--'; drawSong(); } };
+$('bpm').onchange = e => { S.bpm = Math.max(40, Math.min(240, +e.target.value || 96)); $('dBpm').textContent = S.bpm; au.applyMaster(); save(); };
+$('swing').onchange = e => { S.swing = Math.max(0, Math.min(60, +e.target.value || 0)); save(); };
+$('engine').onchange = e => { S.engine = e.target.value; save(); };
+$('ch').innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+$('ch').onchange = e => { S.ch = +e.target.value; save(); };
+$('clock').onchange = e => { S.clock = e.target.checked; save(); };
+$('offset').onchange = e => { S.offsetMs = +e.target.value || 0; save(); };
+$('clockMode').onchange = e => { if (T.playing) stop(); S.clockMode = e.target.value; save(); msg(S.clockMode === 'slave' ? 'Esclave : règle le KO II sur horloge en sortie (102) et choisis son entrée MIDI.' : 'Maître : règle le KO II sur horloge en entrée (101).'); };
+$('midiBtn').onclick = connectMidi;
+$('midiOut').onchange = e => { T.outId = e.target.value || null; S.outName = midi.outputs.find(p => p.id === T.outId)?.name || ''; save(); };
+$('midiIn').onchange = e => { inPort = e.target.value || null; setClockIn(inPort); S.inName = portName(inPort); save(); };
+$('learnBtn').onclick = () => {
+  learn.on = !learn.on; learn.target = null; document.body.classList.toggle('learning', learn.on); $('learnBtn').classList.toggle('on', learn.on);
+  if (learn.on && !midi.ready) connectMidi();
+  msg(learn.on ? 'MIDI Learn : clique un réglage (cadre pointillé), puis tourne un potard.' : 'MIDI Learn terminé.');
+};
+$('usbBtn').onclick = async () => {
+  try { await au.usbInput(); $('usbBtn').classList.add('on'); msg('Entrée USB branchée sur le master : punch FX, compresseur et limiteur s\'appliquent au son du KO II.'); }
+  catch (e) { msg('Entrée audio refusée ou indisponible. Autorise le micro et choisis le KO II comme entrée.'); }
+};
+$('clr').onclick = () => { S.pats[G][curPat(G)] = blankPattern(); save(); drawGrid(); };
+$('copy').onclick = () => { clip = JSON.stringify(S.pats[G][curPat(G)]); toast('Pattern copié.'); };
+$('paste').onclick = () => { if (clip) { S.pats[G][curPat(G)] = JSON.parse(clip); save(); drawGrid(); toast('Pattern collé.'); } };
+$('clrFx').onclick = () => { const s = S.scenes[T.scene]; s.fx.fill(-1); s.x.fill(-1); s.y.fill(-1); save(); drawGrid(); };
+$('exp').onclick = () => {
+  const j = JSON.stringify(S); $('json').value = j;
+  navigator.clipboard?.writeText(j).then(() => toast('Projet copié.'), () => {});
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' })); a.download = 'projet-ko2.json'; a.click(); } catch (e) {}
+};
+$('imp').onclick = () => { try { const n = JSON.parse($('json').value); if (!n.pats || !n.scenes) throw 0; replace(n); drawAll(); au.applyMix(); au.applyMaster(); toast('Projet importé.'); } catch (e) { toast('JSON invalide.'); } };
+$('reset').onclick = () => { replace(demo()); drawAll(); au.applyMix(); au.applyMaster(); toast('Projet démo rechargé.'); };
+
+T.scene = T.nextScene = 0;
+drawAll(); meters();

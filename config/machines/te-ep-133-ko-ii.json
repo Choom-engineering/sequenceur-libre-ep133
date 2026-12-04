@@ -1,0 +1,32 @@
+{
+  "id": "te-ep-133-ko-ii",
+  "manufacturer": "teenage engineering",
+  "model": "EP–133 K.O. II",
+  "kind": "Sampler-compositeur, 4 groupes de 12 pads",
+  "source": "https://teenage.engineering/guides/ep-133/system (OS 2.5)",
+  "connection": {
+    "usbMidi": true,
+    "portNameHints": ["EP-133", "EP–133", "K.O. II", "KO II"],
+    "usbAudio": { "classCompliant": true, "inputs": 2, "outputs": 2, "note": "Un seul flux stéréo dans chaque sens depuis l'OS 2.5 : pas de sortie séparée par groupe." }
+  },
+  "systemSettings": {
+    "channel": { "110": "Omni en réception, émission canal 1", "111-126": "canal 1 à 16", "127": "seulement les sons avec un canal en SOUND EDIT" },
+    "clock": { "100": "off", "101": "entrée (à choisir quand l'app est maître)", "102": "sortie (à choisir quand l'app est esclave)" },
+    "syncIn": { "200": "1/8", "201": "1/16", "202": "24 PPQN" },
+    "midiThru": { "130": "off", "131": "on" },
+    "resetCcOnStop": { "140": "off", "141": "on" },
+    "usbAudioIn": { "510": "sampler seulement", "511": "sampler et écoute" }
+  },
+  "notes": {
+    "A": [36, 47], "B": [48, 59], "C": [60, 71], "D": [72, 83],
+    "offsetsInGroup": { "0": ".", "1": "0", "2": "ENTER", "3-11": "pads 1 à 9" }
+  },
+  "cc": {
+    "1": "vibrato / mod wheel",
+    "12": "paramètre X de l'effet",
+    "13": "paramètre Y de l'effet",
+    "64": "sustain (voix Key et Legato)",
+    "0/32": "bank select (sons 1 à 999)"
+  },
+  "punchInFx": { "midi": false, "note": "Non documentés en MIDI : on les joue sur la machine, ils suivent l'horloge." }
+}
