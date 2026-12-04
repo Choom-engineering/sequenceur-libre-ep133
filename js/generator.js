@@ -109,7 +109,7 @@ const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 export const styleList = () => Object.entries(STYLES).map(([k, v]) => ({ k, label: v.label })).sort((a, b) => a.label.localeCompare(b.label));
 
 // Génère tout un morceau dans S (patterns, scènes, song, tempo, swing, tonalité). `only` = un groupe à relancer (0–3).
-export function generate(S, key, only = null) {
+export function generate(S, key, only = null, opts = {}) {
   const st = STYLES[key] || STYLES.detroit;
   const fresh = only == null;
   if (fresh) {
@@ -134,7 +134,7 @@ export function generate(S, key, only = null) {
     // scènes : intro, accords 1 à 4, fill, break, outro (pattern 8 = vide)
     const sc = (a, b, c, d) => ({ p: [a, b, c, d], fx: Array(STEPS).fill(-1), x: Array(STEPS).fill(-1), y: Array(STEPS).fill(-1) });
     S.scenes = [sc(3, 7, 7, 0), sc(0, 1, 0, 0), sc(1, 0, 1, 1), sc(4, 2, 2, 2), sc(2, 0, 3, 3), sc(3, 7, 7, 1), sc(0, 1, 0, 0), sc(3, 7, 0, 7)];
-    S.scenes[4].fx[14] = S.scenes[4].fx[15] = 0;   // un passe-bas sur la fin du fill
+    if (opts.autoFx) S.scenes[4].fx[14] = S.scenes[4].fx[15] = 0;   // option : un passe-bas sur la fin du fill
     S.song = [{ s: 0, r: 2 }, { s: 1, r: 2 }, { s: 2, r: 2 }, { s: 3, r: 2 }, { s: 4, r: 1 }, { s: 1, r: 2 }, { s: 2, r: 2 }, { s: 3, r: 2 }, { s: 4, r: 1 },
       { s: 5, r: 2 }, { s: 6, r: 2 }, { s: 2, r: 2 }, { s: 3, r: 2 }, { s: 4, r: 1 }, { s: 7, r: 2 }];
   }

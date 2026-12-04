@@ -434,7 +434,7 @@ function afterGen(label) {
   if (!T.songMode) $('mode').click();
   msg(label);
 }
-$('genBtn').onclick = () => { genUndo = JSON.stringify(S); afterGen(generate(S, $('genStyle').value)); };
+$('genBtn').onclick = () => { genUndo = JSON.stringify(S); afterGen(generate(S, $('genStyle').value, null, { autoFx: $('genFx').checked })); };
 document.querySelectorAll('[data-reroll]').forEach(b => b.onclick = () => {
   if (!S.style) { msg('Génère d\'abord un morceau.'); return; }
   genUndo = JSON.stringify(S); generate(S, S.style, +b.dataset.reroll); save(); drawAll(); msg(`Groupe ${GROUPS[+b.dataset.reroll]} relancé.`);
