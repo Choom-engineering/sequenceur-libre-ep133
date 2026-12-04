@@ -3,7 +3,7 @@
 import { S, save, replace, demo, blankPattern, blankLens, lensOf, GATES, STEPS, GROUPS, GROUP_DESC, LABELS, ROWS, PADPOS, FX } from './state.js';
 import { midi, startMidi, onMidiIn, describe, matchPort } from './midi.js';
 import * as au from './audio.js';
-import { transport as T, play, stop, trigger, sendXY, nearestStep, markStep, autoFx, heldFx, setClockIn } from './scheduler.js';
+import { transport as T, play, stop, trigger, sendXY, printKey, nearestStep, markStep, autoFx, heldFx, setClockIn } from './scheduler.js';
 import { initDisplay, setGroup } from './display.js';
 import { initKnobs } from './knob.js';
 import { initI18n } from './i18n.js';
@@ -28,7 +28,7 @@ function drawGroups() {
 }
 function drawGrid(cur = -1) {
   const P = curPat(G), pat = S.pats[G][P], sc = S.scenes[T.scene];
-  $('gridTitle').textContent = `Groupe ${GROUPS[G]} · ${GROUP_DESC[G]} · pattern ${P + 1} · scène ${T.scene + 1}`;
+  $('gridTitle').textContent = `Groupe ${GROUPS[G]} · ${GROUP_DESC[G]} · pattern ${P + 1} · scène ${T.scene + 1}` + (S.printed?.[printKey(G, P)] ? ' · imprimé dans le KO II' : '');
   let h = '';
   const lens = lensOf(G, P);
   for (const i of ROWS) {
@@ -47,7 +47,7 @@ function drawGrid(cur = -1) {
   $('grid').innerHTML = h;
 }
 function drawScenes() {
-  const cur = editScene();
+  const cur = editScene(); drawPrint();
   $('scenes').innerHTML = S.scenes.map((s, i) => `<button class="${i == cur ? 'on' : ''}" data-sc="${i}">${i + 1}</button>`).join('');
   const s = S.scenes[cur];
   $('sceneEd').innerHTML = GROUPS.map((g, i) => `<label class="f">${g} <select data-sp="${i}">${Array.from({ length: 8 }, (_, k) => `<option value="${k}" ${k == s.p[i] ? 'selected' : ''}>${k + 1}</option>`).join('')}</select></label>`).join('');
@@ -81,7 +81,7 @@ function drawMaps() {
   $('maps').innerHTML = l.length ? l.map((m, i) => `<li>${esc(m.label)} ← CC ${m.cc} · canal ${m.ch}${m.port ? ' · ' + esc(m.port) : ''}<button data-unmap="${i}">Retirer</button></li>`).join('') : '<li class="hint">Aucune liaison. Clique « MIDI Learn », puis un réglage, puis tourne un potard.</li>';
 }
 function drawAll() {
-  drawGroups(); drawGrid(); drawScenes(); drawSong(); drawMix(); drawPunch(); drawMaps();
+  drawGroups(); drawGrid(); drawScenes(); drawSong(); drawMix(); drawPunch(); drawMaps(); drawPrint();
   $('bpm').value = S.bpm; $('swing').value = S.swing; $('dBpm').textContent = S.bpm; $('ch').value = S.ch; $('clock').checked = S.clock; $('clockIdle').checked = S.clockIdle !== false; $('koWrite').checked = !!S.koWrite;
   $('clockMode').value = S.clockMode; $('engine').value = S.engine; $('offset').value = S.offsetMs || 0;
 }
@@ -356,6 +356,33 @@ $('grid').addEventListener('pointermove', e => {
   if (len !== lensOf(G, curPat(G))[drag.r][drag.s] || drag.moved) { drag.moved = drag.moved || s2 !== drag.s; lensOf(G, curPat(G))[drag.r][drag.s] = len; drawGrid(); }
 });
 window.addEventListener('pointerup', () => { if (drag) { if (drag.moved) { dragDone = true; save(); setTimeout(() => dragDone = false, 0); } drag = null; } });
+// Impression dans le KO II : une mesure de décompte (rien n'est envoyé, le temps de passer le KO II en REC),
+// une mesure jouée (le KO II l'enregistre), puis l'app cesse d'envoyer les notes de ces patterns.
+$('printBtn').onclick = () => {
+  if (T.print) { T.print = null; msg('Impression annulée.'); drawPrint(); return; }
+  if (!T.outId || !(S.engine === 'midi' || S.engine === 'both')) { msg("Pour imprimer : active le MIDI, choisis la sortie KO II et le son « KO II (MIDI) » ou « Les deux »."); return; }
+  T.print = { scene: editScene(), phase: 'arm' };
+  if (!T.playing) play();
+  msg('Prépare le KO II : appuie sur REC pendant la mesure de décompte.'); drawPrint();
+};
+$('unprint').onclick = () => {
+  const sc = S.scenes[editScene()];
+  for (let g = 0; g < 4; g++) delete S.printed?.[printKey(g, sc.p[g])];
+  save(); drawGrid(); drawPrint(); msg("L'app rejoue les notes de cette scène.");
+};
+function drawPrint() {
+  const sc = S.scenes[editScene()], n = [0, 1, 2, 3].filter(g => S.printed?.[printKey(g, sc.p[g])]).length;
+  $('printBtn').textContent = T.print ? '■ Annuler' : '● Imprimer dans le KO II';
+  $('printBtn').classList.toggle('on', !!T.print);
+  $('unprint').hidden = !n;
+}
+T.onPrint = ph => {
+  if (ph === 'cancel') msg('Impression annulée.');
+  else if (ph === 'count') msg('Décompte : mets le KO II en REC maintenant.');
+  else if (ph === 'rec') msg('Impression : le KO II enregistre cette mesure.');
+  else { save(); msg("Imprimé ! Le KO II joue ces patterns, tu peux couper REC et utiliser 1 . 0 et ENTER."); drawGrid(); }
+  drawPrint();
+};
 $('clrFx').onclick = () => { const s = S.scenes[T.scene]; s.fx.fill(-1); s.x.fill(-1); s.y.fill(-1); save(); drawGrid(); };
 $('exp').onclick = () => {
   const j = JSON.stringify(S); $('json').value = j;
@@ -458,10 +485,10 @@ function afterGen(label) {
   if (!T.songMode) $('mode').click();
   msg(label);
 }
-$('genBtn').onclick = () => { genUndo = JSON.stringify(S); afterGen(generate(S, $('genStyle').value, null, { autoFx: $('genFx').checked })); };
+$('genBtn').onclick = () => { genUndo = JSON.stringify(S); S.printed = {}; afterGen(generate(S, $('genStyle').value, null, { autoFx: $('genFx').checked })); };
 document.querySelectorAll('[data-reroll]').forEach(b => b.onclick = () => {
   if (!S.style) { msg('Génère d\'abord un morceau.'); return; }
-  genUndo = JSON.stringify(S); generate(S, S.style, +b.dataset.reroll); save(); drawAll(); msg(`Groupe ${GROUPS[+b.dataset.reroll]} relancé.`);
+  genUndo = JSON.stringify(S); for (const k in S.printed || {}) if (k.startsWith(b.dataset.reroll + ':')) delete S.printed[k]; generate(S, S.style, +b.dataset.reroll); save(); drawAll(); msg(`Groupe ${GROUPS[+b.dataset.reroll]} relancé.`);
 });
 $('undoGen').onclick = () => { if (!genUndo) return; replace(JSON.parse(genUndo)); genUndo = null; drawAll(); au.applyMaster(); au.applyMix(); msg('Projet précédent rétabli.'); };
 

@@ -43,7 +43,7 @@ export function demo() {
   return {
     v: 1, bpm: 96, swing: 0, pats, scenes,
     song: [{ s: 0, r: 2 }, { s: 1, r: 4 }, { s: 0, r: 2 }], loop: false,
-    lens: {}, mix: GROUPS.map((g, i) => ({ gate: .9, vol: .8, mute: false, solo: false, cut: 1, dly: i == 3 ? .3 : 0, rev: i == 1 ? .25 : 0 })),
+    lens: {}, printed: {}, mix: GROUPS.map((g, i) => ({ gate: .9, vol: .8, mute: false, solo: false, cut: 1, dly: i == 3 ? .3 : 0, rev: i == 1 ? .25 : 0 })),
     master: { thr: -18, ratio: 4, att: 10, rel: 150, mk: 3, ceil: -1 },
     // MIDI : canal du KO II, horloge, ports choisis (par nom pour survivre au rebranchement)
     ch: 1, clock: true, clockMode: 'master', outName: '', inName: '', engine: 'int', offsetMs: 0, koWrite: true, clockIdle: true, key: { root: 0, mode: 'aeolian' }, style: '',

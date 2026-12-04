@@ -15,6 +15,8 @@ export const transport = {
   outId: null, slaveBpm: null,
   onStep: null,     // (step, scene, songPos) appelé à l'instant où le pas sonne
   onEnd: null,
+  print: null,      // impression dans le KO II : { scene, phase: 'arm' | 'count' | 'rec' }
+  onPrint: null,    // (phase) appelé quand l'impression change d'étape
 };
 export const autoFx = new Set();   // punch FX lancés par l'automation (et non par la main)
 export const heldFx = new Set();   // punch FX tenus à la main
@@ -26,12 +28,16 @@ export const stepMs = () => 60000 / S.bpm / 4;
 const curPat = g => S.scenes[transport.scene].p[g];
 
 function audible(g) { const solo = S.mix.some(m => m.solo), m = S.mix[g]; return !m.mute && (!solo || m.solo); }
+// Pattern déjà imprimé dans le séquenceur du KO II : l'app n'envoie plus ses notes (le KO II les joue lui-même,
+// et ses punch FX de séquenceur agissent dessus). Pendant le décompte d'une impression, rien n'est envoyé.
+export const printKey = (g, p) => g + ':' + p;
+const printMuted = g => transport.print?.phase === 'count' || transport.print?.phase === 'arm' || !!S.printed?.[printKey(g, curPat(g))];
 
 // Joue un pad : moteur interne, KO II en MIDI, ou les deux.
 export function trigger(g, i, vel, atMs, semi = 0, len = .9, force = false) {
   if (S.engine === 'stems' && !force) return;   // en mode stems, ce sont les pistes enregistrées qui jouent
   if (S.engine !== 'midi' && S.engine !== 'stems') au.playPad(g, i, vel, au.perfToCtx(atMs), semi);
-  if ((S.engine === 'midi' || S.engine === 'both') && transport.outId && audible(g)) {
+  if ((S.engine === 'midi' || S.engine === 'both') && transport.outId && audible(g) && !printMuted(g)) {
     const note = 36 + g * 12 + i, when = atMs + (S.offsetMs || 0);
     send(transport.outId, MSG.noteOn(S.ch, note, vel), when);
     send(transport.outId, MSG.noteOff(S.ch, note), when + stepMs() * len);
@@ -64,6 +70,19 @@ function barStart(atMs) {
     }
     t.scene = S.song[Math.min(t.songPos, S.song.length - 1)].s;
   } else t.scene = t.nextScene;
+  const pr = t.print;
+  if (pr) {
+    t.scene = pr.scene;   // la scène imprimée reste en place pendant toute l'impression
+    if (pr.phase === 'arm') pr.phase = 'count';
+    else if (pr.phase === 'count') pr.phase = 'rec';
+    else {
+      const sc = S.scenes[pr.scene];
+      S.printed = S.printed || {};
+      for (let g = 0; g < 4; g++) if (audible(g) && S.pats[g][sc.p[g]].some(r => r.some(v => v))) S.printed[printKey(g, sc.p[g])] = true;
+      pr.phase = 'done'; t.print = null;
+    }
+    const ph = pr.phase; at(atMs, () => t.onPrint?.(ph));
+  }
   t.started = true;
   return true;
 }
@@ -154,6 +173,7 @@ export function play() {
 export function stop(ended = false) {
   const was = transport.playing || ended;
   transport.playing = false;
+  if (transport.print) { transport.print = null; transport.onPrint?.('cancel'); }
   au.stopStems();
   if (S.clockMode === 'master') idleNext = transport.nextTime;   // l'horloge continue reprend sans trou
   if (transport.outId) { if (S.clockMode === 'master' && S.clock && was) send(transport.outId, MSG.stop); panic(transport.outId); }

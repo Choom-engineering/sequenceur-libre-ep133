@@ -8,6 +8,17 @@ export let lang = (() => { try { return localStorage.getItem(KEY) || 'en'; } cat
 
 // Phrases exactes
 const D = {
+  '● Imprimer dans le KO II': '● Print to KO II', '■ Annuler': '■ Cancel', "Rejouer depuis l'app": 'Play from the app again',
+  'Le KO II enregistre la scène dans son propre séquenceur : ses punch FX 1, . , 0 et ENTER agissent alors dessus': "The KO II records the scene in its own sequencer, so its punch FX 1, . , 0 and ENTER work on it",
+  "L'app envoie de nouveau les notes de cette scène au KO II": 'The app sends this scene\'s notes to the KO II again',
+  "Imprimer : le KO II doit être en horloge IN (réglage 101), sur les mêmes patterns que la scène. Une mesure de décompte (appuie sur REC du KO II), une mesure enregistrée, puis l'app cesse d'envoyer ces notes pour éviter le double.": "Print: the KO II must be on clock IN (setting 101), on the same patterns as the scene. One count-in bar (press REC on the KO II), one recorded bar, then the app stops sending those notes so nothing plays twice.",
+  'Impression annulée.': 'Print cancelled.',
+  "Pour imprimer : active le MIDI, choisis la sortie KO II et le son « KO II (MIDI) » ou « Les deux ».": 'To print: enable MIDI, pick the KO II output and set Sound to “KO II (MIDI)” or “Both”.',
+  'Prépare le KO II : appuie sur REC pendant la mesure de décompte.': 'Get the KO II ready: press REC during the count-in bar.',
+  "L'app rejoue les notes de cette scène.": 'The app plays this scene\'s notes again.',
+  'Décompte : mets le KO II en REC maintenant.': 'Count-in: put the KO II in REC now.',
+  'Impression : le KO II enregistre cette mesure.': 'Printing: the KO II is recording this bar.',
+  'Imprimé ! Le KO II joue ces patterns, tu peux couper REC et utiliser 1 . 0 et ENTER.': 'Printed! The KO II plays these patterns now; turn REC off and use 1 . 0 and ENTER.',
   'Séquenceur libre EP-133': 'KO II CHOOM-133', 'Façade': 'Front panel',
   'Gratuit et communautaire. Pilote le KO II en MIDI, chaîne les scènes en mode song, mixe avec compresseur et limiteur.': 'Free and community-made. Drives the KO II over MIDI, chains scenes in song mode, mixes with compressor and limiter.',
   'SCÈNE': 'SCENE', 'PAS': 'STEP', 'Appuie sur Lecture (ou Espace). Moteur interne actif.': 'Press Play (or Space). Internal engine on.',
@@ -83,7 +94,7 @@ const D = {
 const W = { volume: 'volume', filtre: 'filter', 'délai': 'delay', 'réverb': 'reverb', seuil: 'threshold', ratio: 'ratio', attaque: 'attack', 'relâche': 'release', gain: 'gain', plafond: 'ceiling' };
 // Phrases à variables
 const R = [
-  [/^Groupe (\w) · (.+) · pattern (\d+) · scène (\d+)$/, (m, g, d, p, s) => `Group ${g} · ${tr(d)} · pattern ${p} · scene ${s}`],
+  [/^Groupe (\w) · (.+) · pattern (\d+) · scène (\d+)( · imprimé dans le KO II)?$/, (m, g, d, p, s, pr) => `Group ${g} · ${tr(d)} · pattern ${p} · scene ${s}` + (pr ? ' · printed to KO II' : '')],
   [/^Scène (\d+)$/, (m, n) => `Scene ${n}`],
   [/^Scène (\d+) en attente \(fin de mesure\)\.$/, (m, n) => `Scene ${n} queued (end of bar).`],
   [/^Scène (\d+)\.$/, (m, n) => `Scene ${n}.`],
