@@ -1,5 +1,5 @@
 // Écran LED à points (matrice 96 × 28) : tempo en grand, scène, groupe/pattern,
-// état du transport, barre des 16 pas et message défilant.
+// état du transport et une barre de 16 pas par groupe. Les messages s'affichent sous l'écran, en petit.
 // Lit l'état de l'app à chaque image ; aucun autre module n'a à l'appeler.
 
 import { S, GROUPS } from './state.js';
@@ -26,9 +26,8 @@ const F = {
   '▶': [0x7F, 0x3E, 0x1C, 0x08, 0x00], '■': [0x3E, 0x3E, 0x3E, 0x3E, 0x3E], '●': [0x1C, 0x3E, 0x3E, 0x3E, 0x1C], '×': [0x22, 0x14, 0x08, 0x14, 0x22],
 };
 const clean = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[’`]/g, "'");
-const textWidth = (s, k = 1) => clean(s).length * 6 * k - k;
 
-let cv, cx, dots = new Uint8Array(COLS * ROWS), view = { g: 0 }, scrollX = 0, lastMsg = '', msgSince = 0;
+let cv, cx, dots = new Uint8Array(COLS * ROWS), view = { g: 0 };
 export function setGroup(g) { view.g = g; }
 
 function put(x, y, v) { if (x >= 0 && x < COLS && y >= 0 && y < ROWS) dots[y * COLS + x] = Math.max(dots[y * COLS + x], v); }
@@ -55,22 +54,16 @@ function frame(now) {
   const st = T.playing ? (T.songMode && S.song.length ? `▶ SNG${String(T.songPos + 1).padStart(2, '0')}` : '▶ PAT') : (T.songMode ? '■ SONG' : '■ STOP');
   text(st, 40, 9, 3);
   if (rec && (now / 400 | 0) % 2 === 0) text('●', 90, 9, 3);
-  // barre des 16 pas : pas courant, pas occupés du groupe affiché, temps forts
+  // quatre barres de 16 pas, une par groupe (A en haut) : pas courant, pas occupés, temps forts ;
+  // le groupe affiché est plus lumineux
   const cur = T.playing ? (+document.getElementById('dStep')?.textContent || 0) - 1 : -1;
-  const rows = S.pats[view.g][pat];
-  for (let s = 0; s < 16; s++) {
-    const used = rows.some(r => r[s]), v = s === cur ? 3 : used ? 2 : s % 4 === 0 ? 1 : 0;
-    for (let x = 0; x < 5; x++) for (let y = 0; y < 2; y++) put(s * 6 + x, 18 + y, v);
-  }
-  // message défilant
-  const m = document.getElementById('dMsg')?.textContent || '';
-  if (m !== lastMsg) { lastMsg = m; scrollX = 0; msgSince = now; }
-  const w = textWidth(m);
-  if (w <= COLS) text(m, 0, 21, 3);
-  else {
-    const t = Math.max(0, now - msgSince - 900);
-    scrollX = Math.floor(t / 28) % (w + 24);
-    text(m, -scrollX, 21, 3); text(m, -scrollX + w + 24, 21, 3);
+  for (let g = 0; g < 4; g++) {
+    const rows = S.pats[g][S.scenes[scene].p[g]], y0 = 17 + g * 3, me = g === view.g;
+    for (let s = 0; s < 16; s++) {
+      const used = rows.some(r => r[s]);
+      const v = s === cur ? 3 : used ? (me ? 3 : 2) : s % 4 === 0 ? 1 : 0;
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 2; y++) put(s * 6 + x, y0 + y, v === 3 && !me && s !== cur ? 2 : v);
+    }
   }
   draw();
 }

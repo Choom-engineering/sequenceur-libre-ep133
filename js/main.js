@@ -6,6 +6,7 @@ import * as au from './audio.js';
 import { transport as T, play, stop, trigger, sendXY, printKey, nearestStep, markStep, autoFx, heldFx, setClockIn } from './scheduler.js';
 import { initDisplay, setGroup } from './display.js';
 import { initKnobs } from './knob.js';
+import { initViz, hit as vizHit } from './viz.js';
 import { initI18n } from './i18n.js';
 import { generate, styleList } from './generator.js';
 import { learn, bind, unbind, findMappings, mappings } from './learn.js';
@@ -166,9 +167,9 @@ onMidiIn((portId, data) => {
     // Pattern imprimé (ou impression en cours) : les notes qui reviennent du séquenceur du KO II
     // ne doivent pas se réécrire dans la grille de l'app.
     const own = T.print || S.printed?.[printKey(g, curPat(g))];
-    if (own) { flash(g, i); return; }
+    if (own) { flash(g, i); vizHit(g, i, b); return; }
     if (S.koWrite && g != G) { G = g; pad = i; drawGroups(); drawGrid(); }   // la vue suit le groupe joué sur le KO II
-    flash(g, i);
+    flash(g, i); vizHit(g, i, b);
     if (T.playing && (rec || S.koWrite)) { S.pats[g][curPat(g)][i][nearestStep()] = b > 110 ? 3 : 2; save(); if (g == G) drawGrid(); }
   }
 });
@@ -497,4 +498,4 @@ document.querySelectorAll('[data-reroll]').forEach(b => b.onclick = () => {
 $('undoGen').onclick = () => { if (!genUndo) return; replace(JSON.parse(genUndo)); genUndo = null; drawAll(); au.applyMaster(); au.applyMix(); msg('Projet précédent rétabli.'); };
 
 T.scene = T.nextScene = 0;
-drawAll(); mixHint(); meters(); initDisplay($('led')); initKnobs(); initI18n();
+drawAll(); mixHint(); meters(); initDisplay($('led')); initViz($('viz')); T.onHit = vizHit; initKnobs(); initI18n();

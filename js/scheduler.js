@@ -16,7 +16,8 @@ export const transport = {
   onStep: null,     // (step, scene, songPos) appelé à l'instant où le pas sonne
   onEnd: null,
   print: null,      // impression dans le KO II : { scene, phase: 'arm' | 'count' | 'rec' }
-  onPrint: null,    // (phase) appelé quand l'impression change d'étape
+  onPrint: null,
+  onHit: null,      // (g, i, vel) à l'instant où un pad sonne    // (phase) appelé quand l'impression change d'étape
 };
 export const autoFx = new Set();   // punch FX lancés par l'automation (et non par la main)
 export const heldFx = new Set();   // punch FX tenus à la main
@@ -35,6 +36,7 @@ const printMuted = g => transport.print?.phase === 'count' || transport.print?.p
 
 // Joue un pad : moteur interne, KO II en MIDI, ou les deux.
 export function trigger(g, i, vel, atMs, semi = 0, len = .9, force = false) {
+  if (transport.onHit && audible(g)) at(atMs, () => transport.onHit(g, i, vel));   // animation de la façade
   if (S.engine === 'stems' && !force) return;   // en mode stems, ce sont les pistes enregistrées qui jouent
   if (S.engine !== 'midi' && S.engine !== 'stems') au.playPad(g, i, vel, au.perfToCtx(atMs), semi);
   if ((S.engine === 'midi' || S.engine === 'both') && transport.outId && audible(g) && !printMuted(g)) {

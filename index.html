@@ -23,9 +23,10 @@
   <section class="device" aria-label="Façade">
     <div class="dleft">
       <div class="screen"><canvas id="led" aria-hidden="true"></canvas></div>
+      <p class="tip" id="dMsg" role="status">Appuie sur Lecture (ou Espace). Moteur interne actif.</p>
       <div class="lcd sr" aria-live="polite">
         <span>BPM</span><b id="dBpm">96</b> <span>SCÈNE</span><b id="dScene">1</b> <span>SONG</span><b id="dSong">--</b> <span>PAS</span><b id="dStep">--</b>
-        <span id="dMsg">Appuie sur Lecture (ou Espace). Moteur interne actif.</span> <span id="dIn">MIDI reçu : rien</span>
+        <span id="dIn">MIDI reçu : rien</span>
       </div>
       <div class="knobs">
         <div class="knob" tabindex="0" role="slider" aria-label="Effet X du KO II (CC12)" aria-valuemin="0" aria-valuemax="127" data-learn="cc:x"><div class="cap"></div><input type="range" min="0" max="127" value="64" id="ccx" hidden><span>X</span><output>64</output></div>
@@ -39,6 +40,7 @@
       </div>
       <div class="punch" id="punch"></div>
       <p class="midiin" id="dInVis" aria-hidden="true"></p>
+      <canvas id="viz" class="plate" aria-hidden="true"></canvas>
     </div>
     <div class="dright">
       <div class="groups" id="groups"></div>
