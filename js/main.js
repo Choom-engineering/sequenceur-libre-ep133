@@ -4,6 +4,8 @@ import { S, save, replace, demo, blankPattern, STEPS, GROUPS, GROUP_DESC, LABELS
 import { midi, startMidi, onMidiIn, describe, matchPort } from './midi.js';
 import * as au from './audio.js';
 import { transport as T, play, stop, trigger, sendXY, nearestStep, markStep, autoFx, heldFx, setClockIn } from './scheduler.js';
+import { initDisplay, setGroup } from './display.js';
+import { initKnobs } from './knob.js';
 import { learn, bind, unbind, findMappings, mappings } from './learn.js';
 
 const $ = id => document.getElementById(id);
@@ -19,7 +21,8 @@ const editScene = () => T.playing ? T.scene : T.nextScene;
 function drawGroups() {
   $('groups').innerHTML = GROUPS.map((g, i) => `<button class="${i == G ? 'on' : ''}" data-g="${i}" title="${GROUP_DESC[i]}">${g}</button>`).join('');
   $('pats').innerHTML = Array.from({ length: 8 }, (_, i) => `<button class="${i == curPat(G) ? 'on' : ''}" data-p="${i}" aria-label="Pattern ${i + 1}">${i + 1}</button>`).join('');
-  $('pads').innerHTML = PADPOS.map(i => `<div class="pad ${i == pad ? 'sel' : ''}" role="button" tabindex="0" data-i="${i}">${LABELS[i]}<small>${au.padName(G, i)}</small></div>`).join('');
+  $('pads').innerHTML = PADPOS.map(i => `<div class="pad ${i == pad ? 'sel' : ''}" role="button" tabindex="0" data-i="${i}"><i class="led"></i><b>${LABELS[i]}</b><small>${au.padName(G, i)}</small></div>`).join('');
+  setGroup(G);
 }
 function drawGrid(cur = -1) {
   const P = curPat(G), pat = S.pats[G][P], sc = S.scenes[T.scene];
@@ -63,8 +66,7 @@ function drawMix() {
      <label class="full">Sortie<div class="meter"><i id="mout"></i></div></label></div>`;
 }
 function drawPunch() {
-  $('punch').innerHTML = FX.map((f, i) => `<div class="pk ${au.punchOn.has(i) ? 'on' : ''}" role="button" tabindex="0" data-pk="${i}" data-learn="pk:${i}">${f.n}<small>${f.seq ? 'séq. · ' : ''}${f.d} · touche ${f.k}</small></div>`).join('') +
-    `<div class="xy"><label>KO II effet X (CC12) <input type="range" min="0" max="127" value="64" id="ccx" data-learn="cc:x"></label><label>KO II effet Y (CC13) <input type="range" min="0" max="127" value="64" id="ccy" data-learn="cc:y"></label></div>`;
+  $('punch').innerHTML = FX.map((f, i) => `<div class="pk ${au.punchOn.has(i) ? 'on' : ''} ${f.seq ? 'seq' : ''}" role="button" tabindex="0" data-pk="${i}" data-learn="pk:${i}" title="${f.d} · touche ${f.k}${f.seq ? ' · effet de séquenceur' : ''}"><i class="led"></i><em>${f.k}</em>${f.n}<small>${f.d}</small></div>`).join('');
 }
 const refreshPunch = () => document.querySelectorAll('.pk').forEach((b, j) => b.classList.toggle('on', au.punchOn.has(j)));
 function drawMaps() {
@@ -141,7 +143,7 @@ async function connectMidi() {
 const portName = id => midi.inputs.find(p => p.id === id)?.name || '';
 onMidiIn((portId, data) => {
   const [s, a, b] = data; if (s >= 0xf8) return;
-  $('dIn').textContent = 'MIDI reçu : ' + describe(data);
+  $('dIn').textContent = $('dInVis').textContent = 'MIDI reçu : ' + describe(data);
   const type = s & 0xf0, ch = (s & 15) + 1;
   if (type === 0xb0) {
     if (learn.on && learn.target) {
@@ -209,7 +211,7 @@ $('pads').addEventListener('pointerdown', e => { const p = e.target.closest('.pa
 $('pads').addEventListener('keydown', e => { const p = e.target.closest('.pad'); if (p && (e.key == 'Enter' || e.key == ' ')) { e.preventDefault(); hitPad(+p.dataset.i); } });
 $('punch').addEventListener('pointerdown', e => { const p = e.target.closest('.pk'); if (p && !learn.on) { try { p.setPointerCapture(e.pointerId); } catch (_) {} pkDown(+p.dataset.pk); } });
 for (const ev of ['pointerup', 'pointercancel']) $('punch').addEventListener(ev, e => { const p = e.target.closest('.pk'); if (p && heldFx.has(+p.dataset.pk)) pkUp(+p.dataset.pk); });
-$('punch').addEventListener('input', e => { const k = e.target.id == 'ccx' ? 'x' : e.target.id == 'ccy' ? 'y' : null; if (k) setXY(k, +e.target.value); });
+document.addEventListener('input', e => { const k = e.target.id == 'ccx' ? 'x' : e.target.id == 'ccy' ? 'y' : null; if (k) setXY(k, +e.target.value); });
 document.addEventListener('keydown', e => {
   if (e.target.matches('input,select,textarea')) return;
   const n = FX.findIndex(f => f.k === e.key);
@@ -329,4 +331,4 @@ $('imp').onclick = () => { try { const n = JSON.parse($('json').value); if (!n.p
 $('reset').onclick = () => { replace(demo()); drawAll(); au.applyMix(); au.applyMaster(); toast('Projet démo rechargé.'); };
 
 T.scene = T.nextScene = 0;
-drawAll(); meters();
+drawAll(); meters(); initDisplay($('led')); initKnobs();

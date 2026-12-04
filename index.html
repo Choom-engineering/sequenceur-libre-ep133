@@ -11,25 +11,39 @@
 </head>
 <body>
 <div class="dev">
-  <div class="top">
-    <div>
-      <h1>Séquenceur libre pour EP-133</h1>
-      <p class="sub">Gratuit et communautaire. Pilote le KO II en MIDI, chaîne les scènes en mode song, mixe avec compresseur et limiteur.</p>
+  <header class="brand">
+    <h1>Séquenceur libre pour EP-133</h1>
+    <p class="sub">Gratuit et communautaire. Pilote le KO II en MIDI, chaîne les scènes en mode song, mixe avec compresseur et limiteur.</p>
+  </header>
+
+  <section class="device" aria-label="Façade">
+    <div class="dleft">
+      <div class="screen"><canvas id="led" aria-hidden="true"></canvas></div>
+      <div class="lcd sr" aria-live="polite">
+        <span>BPM</span><b id="dBpm">96</b> <span>SCÈNE</span><b id="dScene">1</b> <span>SONG</span><b id="dSong">--</b> <span>PAS</span><b id="dStep">--</b>
+        <span id="dMsg">Appuie sur Lecture (ou Espace). Moteur interne actif.</span> <span id="dIn">MIDI reçu : rien</span>
+      </div>
+      <div class="knobs">
+        <div class="knob" tabindex="0" role="slider" aria-label="Effet X du KO II (CC12)" aria-valuemin="0" aria-valuemax="127" data-learn="cc:x"><div class="cap"></div><input type="range" min="0" max="127" value="64" id="ccx" hidden><span>X</span><output>64</output></div>
+        <div class="knob" tabindex="0" role="slider" aria-label="Effet Y du KO II (CC13)" aria-valuemin="0" aria-valuemax="127" data-learn="cc:y"><div class="cap"></div><input type="range" min="0" max="127" value="64" id="ccy" hidden><span>Y</span><output>64</output></div>
+        <div class="grille" aria-hidden="true"></div>
+      </div>
+      <div class="keys">
+        <button id="rec" class="k rec">● Rec</button>
+        <button id="play" class="k">▶ Lecture</button>
+        <button id="mode" class="k wide">Mode : Pattern</button>
+      </div>
+      <div class="punch" id="punch"></div>
+      <p class="midiin" id="dInVis" aria-hidden="true"></p>
     </div>
-    <div class="lcd" aria-live="polite">
-      <div><span>BPM</span><b id="dBpm">96</b></div>
-      <div><span>SCÈNE</span><b id="dScene">1</b></div>
-      <div><span>SONG</span><b id="dSong">--</b></div>
-      <div><span>PAS</span><b id="dStep">--</b></div>
-      <div class="msg" id="dMsg">Appuie sur Lecture (ou Espace). Moteur interne actif.</div>
-      <div class="msg dim" id="dIn">MIDI reçu : rien</div>
+    <div class="dright">
+      <div class="groups" id="groups"></div>
+      <div class="pats" id="pats"></div>
+      <div class="pads" id="pads"></div>
     </div>
-  </div>
+  </section>
 
   <div class="bar">
-    <button id="play">▶ Lecture</button>
-    <button id="rec" class="rec">● Rec</button>
-    <button id="mode">Mode : Pattern</button>
     <label class="f">BPM <input type="number" id="bpm" min="40" max="240" step="0.1" value="96" data-learn="bpm"></label>
     <label class="f">Swing % <input type="number" id="swing" min="0" max="60" value="0"></label>
     <label class="f">Son <select id="engine"><option value="int">Interne</option><option value="midi">KO II (MIDI)</option><option value="both">Les deux</option></select></label>
@@ -55,14 +69,7 @@
     <span class="warn" id="audioWarn"></span>
   </div>
 
-  <div class="main">
-    <div class="card">
-      <h2>Groupe et pattern</h2>
-      <div class="groups" id="groups"></div>
-      <div class="pats" id="pats"></div>
-      <div class="pads" id="pads"></div>
-      <p class="hint">Clique un pad pour l'écouter. En Rec, les pads s'enregistrent au pas courant. Avec « Pads du KO II → grille », ceux du KO II s'écrivent pendant la lecture, même sans Rec.</p>
-    </div>
+  <div class="main one">
     <div class="card">
       <h2 id="gridTitle">Grille</h2>
       <div class="grid" id="grid"></div>
@@ -94,7 +101,6 @@
   </div>
 
   <div class="mix" id="mix"></div>
-  <div class="punch" id="punch"></div>
 
   <details>
     <summary>Projet, liaisons MIDI et réglages du KO II</summary>
