@@ -1,63 +1,103 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<script src="../ce-audio-hook.js"></script><!-- écrin Choom Engineering : l'interrupteur coupe et relance le son (absent hors du site, sans effet) -->
 <script>if(/[?&]ecrin\b/.test(location.search))document.documentElement.classList.add('in-ecrin')</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KO II CHOOM-133</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23ff4f12%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ko2.css">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Fragment+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ce-peau.css">
+<script src="ce-peau.js"></script>
+<link rel="stylesheet" href="ring.css">
 </head>
 <body>
-<div class="dev">
-  <header class="brand">
-    <div class="logo">
-      <h1>KO II CHOOM-133</h1>
-      <p class="jp" lang="ja">ノックアウト II チューム-133</p>
-    </div>
-    <p class="sub">Gratuit et communautaire. Pilote le KO II en MIDI, chaîne les scènes en mode song, mixe avec compresseur et limiteur.</p>
-    <button id="langBtn" class="lang">FR</button>
-  </header>
+<header class="bar1">
+  <b class="nom">Ring</b>
+  <button id="play" class="k">Lecture</button>
+  <button id="rec" class="k rec">Rec</button>
+  <button id="mode">Mode : Pattern</button>
+  <label class="f">BPM <input type="number" id="bpm" min="40" max="240" step="0.1" value="96" data-learn="bpm"></label>
+  <label class="f">Swing % <input type="number" id="swing" min="0" max="60" value="0"></label>
+  <label class="f">Son <select id="engine"><option value="int">Interne</option><option value="midi">KO II (MIDI)</option><option value="both">Les deux</option><option value="stems">Stems</option></select></label>
+  <i class="vide"></i>
+  <button id="langBtn">FR</button>
+  <button id="midiBtn">Activer le MIDI</button>
+</header>
+<div class="sr" aria-live="polite">
+  <span>BPM</span><b id="dBpm">96</b> <span>SCÈNE</span><b id="dScene">1</b> <span>SONG</span><b id="dSong">--</b> <span>PAS</span><b id="dStep">--</b>
+  <span id="dIn">MIDI reçu : rien</span>
+</div>
 
-  <section class="device" aria-label="Façade">
-    <div class="dleft">
-      <div class="screen"><canvas id="led" aria-hidden="true"></canvas></div>
-      <p class="tip" id="dMsg" role="status">Appuie sur Lecture (ou Espace). Moteur interne actif.</p>
-      <div class="lcd sr" aria-live="polite">
-        <span>BPM</span><b id="dBpm">96</b> <span>SCÈNE</span><b id="dScene">1</b> <span>SONG</span><b id="dSong">--</b> <span>PAS</span><b id="dStep">--</b>
-        <span id="dIn">MIDI reçu : rien</span>
-      </div>
-      <div class="knobs">
-        <div class="knob" tabindex="0" role="slider" aria-label="Effet X du KO II (CC12)" aria-valuemin="0" aria-valuemax="127" data-learn="cc:x"><div class="cap"></div><input type="range" min="0" max="127" value="64" id="ccx" hidden><span>X</span><output>64</output></div>
-        <div class="knob" tabindex="0" role="slider" aria-label="Effet Y du KO II (CC13)" aria-valuemin="0" aria-valuemax="127" data-learn="cc:y"><div class="cap"></div><input type="range" min="0" max="127" value="64" id="ccy" hidden><span>Y</span><output>64</output></div>
-        <div class="grille" aria-hidden="true"></div>
-      </div>
-      <div class="keys">
-        <button id="rec" class="k rec">● Rec</button>
-        <button id="play" class="k">▶ Lecture</button>
-        <button id="mode" class="k wide">Mode : Pattern</button>
-      </div>
-      <div class="punch" id="punch"></div>
-      <p class="midiin" id="dInVis" aria-hidden="true"></p>
-      <canvas id="viz" class="plate" aria-hidden="true"></canvas>
-    </div>
-    <div class="dright">
-      <div class="groups" id="groups"></div>
-      <div class="pats" id="pats"></div>
+<main class="stage">
+  <section class="mat" id="mat" aria-label="Le ring">
+    <div class="ring" id="ring">
       <div class="pads" id="pads"></div>
+      <canvas id="ropes" aria-hidden="true"></canvas>
     </div>
   </section>
+  <section class="ecrit">
+    <div class="groups" id="groups"></div>
+    <div class="pats" id="pats"></div>
+    <h2 id="gridTitle">Grille</h2>
+    <div class="grid" id="grid"></div>
+    <div class="bar tight">
+        <button id="clr">Effacer pattern</button>
+        <button id="copy">Copier</button>
+        <button id="paste">Coller</button>
+        <button id="clrFx">Effacer automation</button>
+        <button id="printBtn" title="Le KO II enregistre la scène dans son propre séquenceur : ses punch FX 1, . , 0 et ENTER agissent alors dessus">Imprimer dans le KO II</button>
+        <button id="unprint" hidden title="L'app envoie de nouveau les notes de cette scène au KO II">Rejouer depuis l'app</button>
+      </div>
+  </section>
+</main>
+<p class="tip"><span id="dMsg" role="status">Appuie sur Lecture (ou Espace). Moteur interne actif.</span><span id="dInVis" aria-hidden="true"></span></p>
 
-  <div class="bar">
-    <label class="f">BPM <input type="number" id="bpm" min="40" max="240" step="0.1" value="96" data-learn="bpm"></label>
-    <label class="f">Swing % <input type="number" id="swing" min="0" max="60" value="0"></label>
-    <label class="f">Son <select id="engine"><option value="int">Interne</option><option value="midi">KO II (MIDI)</option><option value="both">Les deux</option><option value="stems">Stems</option></select></label>
+<section class="poings" aria-label="Punch FX">
+  <div class="punch" id="punch"></div>
+  <div class="knobs">
+    <div class="knob" tabindex="0" role="slider" aria-label="Effet X du KO II (CC12)" title="Effet X du KO II (CC12)" aria-valuemin="0" aria-valuemax="127" data-learn="cc:x"><i class="cap"></i><input type="range" min="0" max="127" value="64" id="ccx" hidden><span>X</span><output>64</output></div>
+    <div class="knob" tabindex="0" role="slider" aria-label="Effet Y du KO II (CC13)" title="Effet Y du KO II (CC13)" aria-valuemin="0" aria-valuemax="127" data-learn="cc:y"><i class="cap"></i><input type="range" min="0" max="127" value="64" id="ccy" hidden><span>Y</span><output>64</output></div>
   </div>
+</section>
+
+<nav class="tabs" id="tabs"><button data-page="song">Scènes et song</button><button data-page="gen">Écrire un morceau</button><button data-page="mix">Mixeur</button><button data-page="rec">Enregistrer</button><button data-page="ko">Le KO II</button><button data-page="proj">Projet</button></nav>
+
+<section class="page two" id="p-song"><div><h2>Scènes</h2>
+      <div class="scenes" id="scenes"></div>
+      <div class="sceneed" id="sceneEd"></div>
+      <p class="hint">Une scène associe un pattern par groupe. En mode Pattern, le changement de scène tombe à la fin de la mesure.</p>
+    </div><div><h2>Song</h2>
+      <ol class="song" id="song"></ol>
+      <div class="bar tight">
+        <button id="addRow">+ Ajouter une ligne</button>
+        <label class="f"><input type="checkbox" id="loopSong"> Boucler le song</label>
+      </div></section>
+<section class="page" id="p-gen"><h2>Générateur de styles</h2>
+    <div class="bar tight">
+      <select id="genStyle" aria-label="Style"></select>
+      <button id="genBtn" class="k">Générer</button>
+      <span class="f">Relancer</span>
+      <button data-reroll="0" title="Relancer la batterie">A</button><button data-reroll="1" title="Relancer les percus">B</button><button data-reroll="2" title="Relancer la basse">C</button><button data-reroll="3" title="Relancer le clavier">D</button>
+      <button id="undoGen">Annuler</button>
+      <label class="f" title="Sans cette case, le générateur n'écrit aucun punch FX : tu les places toi-même"><input type="checkbox" id="genFx"> Punch FX auto</label>
+    </div>
+    <p class="hint">Les recettes viennent de Fixër : tempo, swing, grammaire de beat, modes et lignes de basse de chaque style. Un morceau complet est écrit : 8 scènes (intro, 4 accords, fill, break, outro) et un song. Le projet en cours est remplacé ; « Annuler » le rend.</p>
+  </section>
+<section class="page" id="p-mix"><div class="mix" id="mix"></div><p class="hint" id="mixHint"></p></section>
+<section class="page" id="p-rec"><h2>Enregistrement</h2>
+    <div class="bar tight">
+      <button id="bounceBtn">Enregistrer le mix</button>
+      <button id="stemsBtn">Capturer les stems</button>
+      <label class="f" title="Durée d'une prise en mode Pattern ou en song bouclé">Mesures <input type="number" id="bars" min="1" max="64" value="4"></label>
+      <label class="f" title="Retard du son du KO II par l'USB, retiré au début des stems">Latence ms <input type="number" id="lat" min="0" max="300" value="25"></label>
+    </div>
+    <p class="hint">Mix : enregistre la sortie de l'app (tout ce que tu entends). Stems : une passe par groupe en solo, depuis l'entrée USB du KO II (ou le moteur interne). Ensuite, le son « Stems » rejoue ces pistes dans les tranches A à D, avec filtre, délai, réverb et master. En mode Song non bouclé, la prise dure tout le song.</p>
+    <ul class="takes" id="takes"></ul>
+  </section>
+<section class="page" id="p-ko">
   <div class="bar midi">
-    <button id="midiBtn">Activer le MIDI</button>
     <select id="midiOut" aria-label="Sortie MIDI vers le KO II"><option value="">Sortie MIDI</option></select>
     <select id="midiIn" aria-label="Entrée MIDI depuis le KO II"><option value="">Entrée MIDI</option></select>
     <label class="f">Canal <select id="ch"></select></label>
@@ -72,84 +112,12 @@
     <button id="usbBtn">Entrée audio USB</button>
     <select id="audioIn" aria-label="Entrée audio" hidden></select>
     <button id="monBtn" hidden>Écouter l'entrée : non</button>
-    <button id="hpBtn" hidden>🎧 Mode casque</button>
+    <button id="hpBtn" hidden>Mode casque</button>
     <label class="f" id="outWrap" hidden>Sortie audio <select id="audioOut"></select></label>
     <span class="warn" id="audioWarn"></span>
   </div>
-
-  <section class="card gencard">
-    <h2>Générateur de styles</h2>
-    <div class="bar tight">
-      <select id="genStyle" aria-label="Style"></select>
-      <button id="genBtn" class="k">🎲 Générer</button>
-      <span class="f">Relancer</span>
-      <button data-reroll="0" title="Relancer la batterie">A</button><button data-reroll="1" title="Relancer les percus">B</button><button data-reroll="2" title="Relancer la basse">C</button><button data-reroll="3" title="Relancer le clavier">D</button>
-      <button id="undoGen">Annuler</button>
-      <label class="f" title="Sans cette case, le générateur n'écrit aucun punch FX : tu les places toi-même"><input type="checkbox" id="genFx"> Punch FX auto</label>
-    </div>
-    <p class="hint">Les recettes viennent d'Armilla : tempo, swing, grammaire de beat, modes et lignes de basse de chaque style. Un morceau complet est écrit : 8 scènes (intro, 4 accords, fill, break, outro) et un song. Le projet en cours est remplacé ; « Annuler » le rend.</p>
-  </section>
-
-  <div class="main one">
-    <div class="card">
-      <h2 id="gridTitle">Grille</h2>
-      <div class="grid" id="grid"></div>
-      <p class="hint">Clic : pose ou retire un pas. Maj+clic : accent. Alt+clic : note douce. Dernières lignes : automation des punch FX et des paramètres X/Y du KO II (CC12/CC13) pour la scène en cours.</p>
-      <div class="bar tight">
-        <button id="clr">Effacer pattern</button>
-        <button id="copy">Copier</button>
-        <button id="paste">Coller</button>
-        <button id="clrFx">Effacer automation</button>
-        <button id="printBtn" title="Le KO II enregistre la scène dans son propre séquenceur : ses punch FX 1, . , 0 et ENTER agissent alors dessus">● Imprimer dans le KO II</button>
-        <button id="unprint" hidden title="L'app envoie de nouveau les notes de cette scène au KO II">Rejouer depuis l'app</button>
-      </div>
-      <p class="hint">Imprimer : le KO II doit être en horloge IN (réglage 101), sur les mêmes patterns que la scène. Une mesure de décompte (appuie sur REC du KO II), une mesure enregistrée, puis l'app cesse d'envoyer ces notes pour éviter le double.</p>
-    </div>
-  </div>
-
-  <div class="row2">
-    <div class="card">
-      <h2>Scènes</h2>
-      <div class="scenes" id="scenes"></div>
-      <div class="sceneed" id="sceneEd"></div>
-      <p class="hint">Une scène associe un pattern par groupe. En mode Pattern, le changement de scène tombe à la fin de la mesure.</p>
-    </div>
-    <div class="card">
-      <h2>Song</h2>
-      <ol class="song" id="song"></ol>
-      <div class="bar tight">
-        <button id="addRow">+ Ajouter une ligne</button>
-        <label class="f"><input type="checkbox" id="loopSong"> Boucler le song</label>
-      </div>
-    </div>
-  </div>
-
-  <div class="mix" id="mix"></div>
-  <p class="hint" id="mixHint"></p>
-
-  <section class="card reccard">
-    <h2>Enregistrement</h2>
-    <div class="bar tight">
-      <button id="bounceBtn">⏺ Enregistrer le mix</button>
-      <button id="stemsBtn">Capturer les stems</button>
-      <label class="f" title="Durée d'une prise en mode Pattern ou en song bouclé">Mesures <input type="number" id="bars" min="1" max="64" value="4"></label>
-      <label class="f" title="Retard du son du KO II par l'USB, retiré au début des stems">Latence ms <input type="number" id="lat" min="0" max="300" value="25"></label>
-    </div>
-    <p class="hint">Mix : enregistre la sortie de l'app (tout ce que tu entends). Stems : une passe par groupe en solo, depuis l'entrée USB du KO II (ou le moteur interne). Ensuite, le son « Stems » rejoue ces pistes dans les tranches A à D, avec filtre, délai, réverb et master. En mode Song non bouclé, la prise dure tout le song.</p>
-    <ul class="takes" id="takes"></ul>
-  </section>
-
-  <details>
-    <summary>Projet, liaisons MIDI et réglages du KO II</summary>
-    <div class="bar">
-      <button id="exp">Exporter (JSON)</button>
-      <button id="imp">Importer</button>
-      <button id="reset">Projet démo</button>
-    </div>
-    <textarea id="json" aria-label="Projet JSON" placeholder="Le projet exporté apparaît ici. Colle un projet puis clique Importer."></textarea>
-    <h3>Liaisons MIDI Learn</h3>
-    <ul id="maps"></ul>
-    <h3>Réglages à faire sur le KO II (SHIFT + SYSTEM)</h3>
+  <p class="hint">Imprimer : le KO II doit être en horloge IN (réglage 101), sur les mêmes patterns que la scène. Une mesure de décompte (appuie sur REC du KO II), une mesure enregistrée, puis l'app cesse d'envoyer ces notes pour éviter le double.</p>
+  <h3>Réglages à faire sur le KO II (SHIFT + SYSTEM)</h3>
     <ul>
       <li><b>Canal :</b> 111 (canal 1) ou 110 (Omni). Notes 36–47 groupe A, 48–59 B, 60–71 C, 72–83 D.</li>
       <li><b>Horloge :</b> 101 (entrée) quand l'app est maître, 102 (sortie) quand elle est esclave.</li>
@@ -158,8 +126,17 @@
       <li><b>Anti-larsen :</b> l'entrée USB arrive coupée. Pour l'écouter dans l'app, la sortie audio doit être le casque ou les haut-parleurs de l'ordinateur, jamais le KO II. Sur le KO II, garde le réglage 510 (sampler seulement) et non 511.</li>
       <li><b>USB audio :</b> un seul flux stéréo. Le mixage piste par piste passe par le moteur interne ou par la capture de stems (à venir).</li>
     </ul>
-  </details>
-</div>
+  
+</section>
+<section class="page two" id="p-proj"><div><h2>Projet</h2><div class="bar">
+      <button id="exp">Exporter (JSON)</button>
+      <button id="imp">Importer</button>
+      <button id="reset">Projet démo</button>
+    </div>
+    <textarea id="json" aria-label="Projet JSON" placeholder="Le projet exporté apparaît ici. Colle un projet puis clique Importer."></textarea>
+    </div><div><h3>Liaisons MIDI Learn</h3>
+    <ul id="maps"></ul>
+    <h3>La grille</h3><p class="hint">Clic : pose ou retire un pas. Maj+clic : accent. Alt+clic : note douce. Dernières lignes : automation des punch FX et des paramètres X/Y du KO II (CC12/CC13) pour la scène en cours.</p></div></section>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script type="module" src="js/main.js"></script>
 </body>

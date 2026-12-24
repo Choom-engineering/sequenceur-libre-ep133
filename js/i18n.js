@@ -8,7 +8,8 @@ export let lang = (() => { try { return localStorage.getItem(KEY) || 'en'; } cat
 
 // Phrases exactes
 const D = {
-  '● Imprimer dans le KO II': '● Print to KO II', '■ Annuler': '■ Cancel', "Rejouer depuis l'app": 'Play from the app again',
+  'Le ring': 'The ring', 'Scènes et song': 'Scenes and song', 'Écrire un morceau': 'Write a song', 'Mixeur': 'Mixer', 'Enregistrer': 'Record', 'Le KO II': 'The KO II', 'Projet': 'Project', 'La grille': 'The grid',
+  'Imprimer dans le KO II': 'Print to KO II', 'Annuler': 'Cancel', "Rejouer depuis l'app": 'Play from the app again',
   'Le KO II enregistre la scène dans son propre séquenceur : ses punch FX 1, . , 0 et ENTER agissent alors dessus': "The KO II records the scene in its own sequencer, so its punch FX 1, . , 0 and ENTER work on it",
   "L'app envoie de nouveau les notes de cette scène au KO II": 'The app sends this scene\'s notes to the KO II again',
   "Imprimer : le KO II doit être en horloge IN (réglage 101), sur les mêmes patterns que la scène. Une mesure de décompte (appuie sur REC du KO II), une mesure enregistrée, puis l'app cesse d'envoyer ces notes pour éviter le double.": "Print: the KO II must be on clock IN (setting 101), on the same patterns as the scene. One count-in bar (press REC on the KO II), one recorded bar, then the app stops sending those notes so nothing plays twice.",
@@ -23,15 +24,15 @@ const D = {
   'Gratuit et communautaire. Pilote le KO II en MIDI, chaîne les scènes en mode song, mixe avec compresseur et limiteur.': 'Free and community-made. Drives the KO II over MIDI, chains scenes in song mode, mixes with compressor and limiter.',
   'SCÈNE': 'SCENE', 'PAS': 'STEP', 'Appuie sur Lecture (ou Espace). Moteur interne actif.': 'Press Play (or Space). Internal engine on.',
   'MIDI reçu : rien': 'MIDI in: nothing', 'Effet X du KO II (CC12)': 'KO II effect X (CC12)', 'Effet Y du KO II (CC13)': 'KO II effect Y (CC13)',
-  '▶ Lecture': '▶ Play', '■ Stop': '■ Stop', 'Mode : Pattern': 'Mode: Pattern', 'Mode : Song': 'Mode: Song', 'Son': 'Sound', 'Interne': 'Internal', 'Les deux': 'Both',
-  'Activer le MIDI': 'Enable MIDI', 'Sortie MIDI vers le KO II': 'MIDI out to the KO II', 'Sortie MIDI': 'MIDI out', 'Entrée MIDI depuis le KO II': 'MIDI in from the KO II', 'Entrée MIDI': 'MIDI in',
+  'Lecture': 'Play', 'Stop': 'Stop', 'Mode : Pattern': 'Mode: Pattern', 'Mode : Song': 'Mode: Song', 'Son': 'Sound', 'Interne': 'Internal', 'Les deux': 'Both',
+  'Activer le MIDI': 'Connect the KO II', 'Sortie MIDI vers le KO II': 'MIDI out to the KO II', 'Sortie MIDI': 'MIDI out', 'Entrée MIDI depuis le KO II': 'MIDI in from the KO II', 'Entrée MIDI': 'MIDI in',
   'Canal': 'Channel', 'Horloge': 'Clock', 'maître': 'master', 'esclave': 'slave',
   "Envoie Start/Stop, la position et l'horloge : le KO II démarre et s'arrête avec l'app (réglage 101 sur le KO II)": 'Sends Start/Stop, position and clock: the KO II starts and stops with the app (setting 101 on the KO II)',
   'Lancer le KO II': 'Start the KO II', "À l'arrêt, l'horloge continue de partir au tempo : le KO II reste calé (punch FX)": 'When stopped, clock keeps running at tempo: the KO II stays in sync (punch FX)',
   'Horloge continue': 'Always-on clock', 'Décalage ms': 'Offset ms',
   "Pendant la lecture, les pads frappés sur le KO II s'écrivent au pas courant, sans Rec, et la vue suit le groupe joué": 'While playing, pads hit on the KO II are written at the current step, without Rec, and the view follows the group played',
   'Pads du KO II → grille': 'KO II pads → grid', 'Entrée audio USB': 'USB audio in', 'Entrée audio': 'Audio input',
-  "Écouter l'entrée : non": 'Monitor input: off', "Écouter l'entrée : oui": 'Monitor input: on', '🎧 Mode casque': '🎧 Headphones', 'Sortie audio': 'Audio out',
+  "Écouter l'entrée : non": 'Monitor input: off', "Écouter l'entrée : oui": 'Monitor input: on', 'Mode casque': 'Headphones', 'Sortie audio': 'Audio out',
   'Grille': 'Grid', 'Clic : pose ou retire un pas. Maj+clic : accent. Alt+clic : note douce. Dernières lignes : automation des punch FX et des paramètres X/Y du KO II (CC12/CC13) pour la scène en cours.': 'Click: set or clear a step. Shift+click: accent. Alt+click: soft note. Last rows: punch FX and KO II X/Y (CC12/CC13) automation for the current scene.',
   'Effacer pattern': 'Clear pattern', 'Copier': 'Copy', 'Coller': 'Paste', 'Effacer automation': 'Clear automation', 'Scènes': 'Scenes',
   'Une scène associe un pattern par groupe. En mode Pattern, le changement de scène tombe à la fin de la mesure.': 'A scene picks one pattern per group. In Pattern mode, scene changes land at the end of the bar.',
@@ -76,10 +77,10 @@ const D = {
   'Écoute active. Sur le KO II, garde le réglage 510 (sampler seulement) et non 511.': 'Monitoring on. On the KO II, keep setting 510 (sampler only), not 511.',
   "Larsen détecté : écoute de l'entrée coupée. Vérifie que la sortie audio n'est pas le KO II et que le KO II est en 510.": 'Feedback detected: input monitoring muted. Check that the audio output is not the KO II and the KO II is on 510.',
   'Pattern copié.': 'Pattern copied.', 'Pattern collé.': 'Pattern pasted.', 'Projet copié.': 'Project copied.', 'Projet importé.': 'Project imported.', 'JSON invalide.': 'Invalid JSON.', 'Projet démo rechargé.': 'Demo project reloaded.',
-  'Tempo': 'Tempo', 'Gate (pas)': 'Gate (steps)', 'Punch FX auto': 'Auto punch FX', "Sans cette case, le générateur n'écrit aucun punch FX : tu les places toi-même": 'Unticked, the generator writes no punch FX: you place them yourself', 'Générateur de styles': 'Style generator', '🎲 Générer': '🎲 Generate', 'Relancer': 'Re-roll', 'Annuler': 'Undo', 'Style': 'Style',
+  'Tempo': 'Tempo', 'Gate (pas)': 'Gate (steps)', 'Punch FX auto': 'Auto punch FX', "Sans cette case, le générateur n'écrit aucun punch FX : tu les places toi-même": 'Unticked, the generator writes no punch FX: you place them yourself', 'Générateur de styles': 'Style generator', 'Générer': 'Generate', 'Relancer': 'Re-roll', 'Annuler': 'Undo', 'Style': 'Style',
   'Relancer la batterie': 'Re-roll drums', 'Relancer les percus': 'Re-roll percussion', 'Relancer la basse': 'Re-roll bass', 'Relancer le clavier': 'Re-roll keys',
-  "Les recettes viennent d'Armilla : tempo, swing, grammaire de beat, modes et lignes de basse de chaque style. Un morceau complet est écrit : 8 scènes (intro, 4 accords, fill, break, outro) et un song. Le projet en cours est remplacé ; « Annuler » le rend.": 'Recipes come from Armilla: tempo, swing, beat grammar, modes and bass lines for each style. A full track is written: 8 scenes (intro, 4 chords, fill, break, outro) and a song. The current project is replaced; “Undo” brings it back.',
-  "Génère d'abord un morceau.": 'Generate a track first.', 'Projet précédent rétabli.': 'Previous project restored.', 'Stems': 'Stems', 'Enregistrement': 'Recording', '⏺ Enregistrer le mix': '⏺ Record mix', 'Capturer les stems': 'Capture stems',
+  "Les recettes viennent de Fixër : tempo, swing, grammaire de beat, modes et lignes de basse de chaque style. Un morceau complet est écrit : 8 scènes (intro, 4 accords, fill, break, outro) et un song. Le projet en cours est remplacé ; « Annuler » le rend.": 'Recipes come from Fixër: tempo, swing, beat grammar, modes and bass lines for each style. A full track is written: 8 scenes (intro, 4 chords, fill, break, outro) and a song. The current project is replaced; “Undo” brings it back.',
+  "Génère d'abord un morceau.": 'Generate a track first.', 'Projet précédent rétabli.': 'Previous project restored.', 'Stems': 'Stems', 'Enregistrement': 'Recording', 'Enregistrer le mix': 'Record mix', 'Capturer les stems': 'Capture stems',
   'Mesures': 'Bars', 'Latence ms': 'Latency ms', "Durée d'une prise en mode Pattern ou en song bouclé": 'Take length in Pattern mode or looped song',
   "Retard du son du KO II par l'USB, retiré au début des stems": 'KO II audio delay over USB, trimmed from the start of stems',
   "Mix : enregistre la sortie de l'app (tout ce que tu entends). Stems : une passe par groupe en solo, depuis l'entrée USB du KO II (ou le moteur interne). Ensuite, le son « Stems » rejoue ces pistes dans les tranches A à D, avec filtre, délai, réverb et master. En mode Song non bouclé, la prise dure tout le song.": 'Mix: records the app output (everything you hear). Stems: one solo pass per group, from the KO II USB input (or the internal engine). Then the “Stems” sound plays these tracks through strips A to D, with filter, delay, reverb and master. In Song mode without loop, a take lasts the whole song.',
@@ -132,8 +133,9 @@ export function tr(s) {
 const ATTRS = ['title', 'aria-label', 'placeholder'];
 function translateNode(n) {
   if (n.nodeType === 3) { const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; return; }
-  if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.tagName === 'TEXTAREA') return;
+  if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
   for (const a of ATTRS) if (n.hasAttribute(a)) { const v = n.getAttribute(a), t = tr(v); if (t !== v) n.setAttribute(a, t); }
+  if (n.tagName === 'TEXTAREA') return;
   for (const c of n.childNodes) translateNode(c);
 }
 

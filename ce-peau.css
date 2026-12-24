@@ -1,0 +1,9 @@
+/* La peau « rack » des machines, partagée : couleurs Gris et Noir, police, traits. Avec ce-peau.js, qui suit le bouton Noir de l'écrin.
+   Chaque machine pose sa couleur (--c en Gris, --cn en Noir, voir tools/machines.py) puis dessine le reste avec ces variables. */
+:root{color-scheme:light;--i:#1b1c1a;--b:#d2d2c9;--p:#efeee8;--m:#4c4d47;--k:var(--c);--kt:var(--ct,#1b1c1a);--t:1.5px solid var(--i);
+  --f:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",system-ui,sans-serif}
+:root.noir{color-scheme:dark;--i:#fff;--b:#000;--p:#0d0d0d;--m:#a0a0a0;--k:var(--cn);--kt:#000;--f:"Fragment Mono",ui-monospace,Menlo,monospace}
+/* fermer une liste de sons (ce-peau.js, data-fermer) */
+.ce-x{position:sticky;top:0;z-index:3;flex:0 0 100%;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 0 8px;background:var(--xb,var(--b))}
+.ce-x b{font-size:18px;font-weight:500}.ce-x button{width:44px;height:40px;flex:none;padding:0;border:1.5px solid var(--i);border-radius:0;background:var(--i);color:var(--b);font:400 24px/1 var(--f);cursor:pointer}.ce-x button:hover{background:var(--b);color:var(--i)}
+[data-fermer] .on,[data-fermer] .cur{scroll-margin-top:72px}

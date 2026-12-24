@@ -4,11 +4,11 @@ import { S, save, replace, demo, blankPattern, blankLens, lensOf, GATES, STEPS, 
 import { midi, startMidi, onMidiIn, describe, matchPort } from './midi.js';
 import * as au from './audio.js';
 import { transport as T, play, stop, trigger, sendXY, printKey, nearestStep, markStep, autoFx, heldFx, setClockIn } from './scheduler.js';
-import { initDisplay, setGroup } from './display.js';
+import { initRing, setGroup, hit as vizHit } from './ring.js';
 import { initKnobs } from './knob.js';
-import { initViz, hit as vizHit } from './viz.js';
 import { initI18n } from './i18n.js';
 import { generate, styleList } from './generator.js';
+import { MODES } from './styles.js';
 import { learn, bind, unbind, findMappings, mappings } from './learn.js';
 
 const $ = id => document.getElementById(id);
@@ -24,7 +24,7 @@ const editScene = () => T.playing ? T.scene : T.nextScene;
 function drawGroups() {
   $('groups').innerHTML = GROUPS.map((g, i) => `<button class="${i == G ? 'on' : ''}" data-g="${i}" title="${GROUP_DESC[i]}">${g}</button>`).join('');
   $('pats').innerHTML = Array.from({ length: 8 }, (_, i) => `<button class="${i == curPat(G) ? 'on' : ''}" data-p="${i}" aria-label="Pattern ${i + 1}">${i + 1}</button>`).join('');
-  $('pads').innerHTML = PADPOS.map(i => `<div class="pad ${i == pad ? 'sel' : ''}" role="button" tabindex="0" data-i="${i}"><i class="led"></i><b>${LABELS[i]}</b><small>${au.padName(G, i)}</small></div>`).join('');
+  $('pads').innerHTML = PADPOS.map(i => `<div class="pad ${i == pad ? 'sel' : ''}" role="button" tabindex="0" data-i="${i}"><b>${LABELS[i]}</b><small>${au.padName(G, i)}</small></div>`).join('');
   setGroup(G);
 }
 function drawGrid(cur = -1) {
@@ -63,7 +63,7 @@ function drawSong(cur = -1) {
 const UNITS = { thr: ' dB', ratio: ':1', att: ' ms', rel: ' ms', mk: ' dB', ceil: ' dB' };
 function drawMix() {
   const m = S.master, sl = (lab, k, min, max, step) => `<label>${lab} <span id="v${k}">${m[k]}${UNITS[k]}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${m[k]}" data-ms="${k}" data-learn="ms:${k}"></label>`;
-  $('mix').innerHTML = S.mix.map((c, i) => `<div class="strip"><h3>${GROUPS[i]} <small style="font-weight:400;color:var(--mute)">${GROUP_DESC[i]}</small></h3>
+  $('mix').innerHTML = S.mix.map((c, i) => `<div class="strip"><h3>${GROUPS[i]} <small>${GROUP_DESC[i]}</small></h3>
      <div class="meter"><i id="gm${i}"></i></div>
      ${[['Volume', 'vol'], ['Filtre', 'cut'], ['Délai', 'dly'], ['Réverb', 'rev']].map(([l, k]) => `<label>${l}<input type="range" min="0" max="1" step=".01" value="${c[k]}" data-mx="${i}" data-k="${k}" data-learn="mix:${i}:${k}"></label>`).join('')}
      <label>Gate (pas)<select data-gate="${i}">${GATES.map(([v, l]) => `<option value="${v}" ${Math.abs((c.gate ?? .9) - v) < .01 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -74,7 +74,7 @@ function drawMix() {
      <label class="full">Sortie<div class="meter"><i id="mout"></i></div></label></div>`;
 }
 function drawPunch() {
-  $('punch').innerHTML = FX.map((f, i) => `<div class="pk ${au.punchOn.has(i) ? 'on' : ''} ${f.seq ? 'seq' : ''}" role="button" tabindex="0" data-pk="${i}" data-learn="pk:${i}" title="${f.d} · touche ${f.k}${f.seq ? ' · effet de séquenceur' : ''}"><i class="led"></i><em>${f.k}</em>${f.n}<small>${f.d}</small></div>`).join('');
+  $('punch').innerHTML = FX.map((f, i) => `<div class="pk ${au.punchOn.has(i) ? 'on' : ''} ${f.seq ? 'seq' : ''}" role="button" tabindex="0" data-pk="${i}" data-learn="pk:${i}" title="${f.d} · touche ${f.k}${f.seq ? ' · effet de séquenceur' : ''}"><b>${f.d}</b><small>${f.k}</small></div>`).join('');
 }
 const refreshPunch = () => document.querySelectorAll('.pk').forEach((b, j) => b.classList.toggle('on', au.punchOn.has(j)));
 function drawMaps() {
@@ -90,9 +90,9 @@ function flash(g, i) { if (g != G) return; const el = document.querySelector(`.p
 
 // ---------------------------------------------------------------- transport
 T.onStep = (st, scene, songPos) => {
-  if (st < 0) { $('dStep').textContent = '--'; $('play').classList.remove('on'); $('play').textContent = '▶ Lecture'; drawGrid(); return; }
+  if (st < 0) { $('dStep').textContent = '--'; $('play').classList.remove('on'); $('play').textContent = 'Lecture'; drawGrid(); return; }
   markStep(st);
-  if (!$('play').classList.contains('on')) { $('play').classList.add('on'); $('play').textContent = '■ Stop'; }
+  if (!$('play').classList.contains('on')) { $('play').classList.add('on'); $('play').textContent = 'Stop'; }
   $('dStep').textContent = String(st + 1).padStart(2, '0'); $('dScene').textContent = scene + 1;
   $('dSong').textContent = T.songMode && S.song.length ? String(songPos + 1).padStart(2, '0') : '--';
   if (S.clockMode === 'slave' && T.slaveBpm) $('dBpm').textContent = T.slaveBpm.toFixed(1);
@@ -107,7 +107,7 @@ T.onFx = refreshPunch;
 T.onEnd = () => msg('Fin du song.');
 function toggle() {
   if (T.playing) { stop(); return; }
-  play(); $('play').classList.add('on'); $('play').textContent = '■ Stop';
+  play(); $('play').classList.add('on'); $('play').textContent = 'Stop';
   if (S.clockMode === 'slave') msg('En attente du Play du KO II (horloge esclave, réglage 102 sur le KO II).');
   else if (T.outId && S.clock) msg((T.songMode ? 'Lecture du song' : 'Lecture') + ' : Start envoyé au KO II. S\'il ne démarre pas, règle son horloge sur 101 (SHIFT + SYSTEM).');
   else msg(T.songMode ? 'Lecture du song.' : 'Lecture de la scène en boucle.');
@@ -297,7 +297,7 @@ async function fillAudio() {
     // « default » et « communications » sont des alias : on garde une entrée « système » et les vraies sorties.
     const real = outputs.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications');
     $('audioOut').innerHTML = `<option value="">Sortie système${defaultOutLabel ? ' (' + esc(defaultOutLabel.replace(/^(Default|Par défaut) - /i, '')) + ')' : ''}</option>` +
-      real.map(d => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Sortie')}${HP.test(d.label) ? ' 🎧' : ''}</option>`).join('');
+      real.map(d => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Sortie')}${HP.test(d.label) ? '' : ''}</option>`).join('');
     if (real.some(d => d.deviceId === prevOut)) $('audioOut').value = prevOut;
     else if (au.audio.sink && !real.some(d => d.deviceId === au.audio.sink)) { $('audioOut').value = ''; await au.setOutput(''); }   // sortie débranchée
     else $('audioOut').value = au.audio.sink || '';
@@ -377,7 +377,7 @@ $('unprint').onclick = () => {
 };
 function drawPrint() {
   const sc = S.scenes[editScene()], n = [0, 1, 2, 3].filter(g => S.printed?.[printKey(g, sc.p[g])]).length;
-  $('printBtn').textContent = T.print ? '■ Annuler' : '● Imprimer dans le KO II';
+  $('printBtn').textContent = T.print ? 'Annuler' : 'Imprimer dans le KO II';
   $('printBtn').classList.toggle('on', !!T.print);
   $('unprint').hidden = !n;
 }
@@ -395,6 +395,26 @@ $('exp').onclick = () => {
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' })); a.download = 'projet-ko2.json'; a.click(); } catch (e) {}
 };
 $('imp').onclick = () => { try { const n = JSON.parse($('json').value); if (!n.pats || !n.scenes) throw 0; replace(n); drawAll(); au.applyMix(); au.applyMaster(); toast('Projet importé.'); } catch (e) { toast('JSON invalide.'); } };
+// Par un lien : la page autour (Chew-Z) met dans une adresse ce que rend get(), et rend à set() ce qu'une adresse contient. Le morceau voyage ; les réglages MIDI,
+// les affectations et ce qui est imprimé dans le KO II restent chez chacun. Un lien vient d'un inconnu : champs connus, nombres bornés, rien d'autre.
+{
+  const nb = (x, a, b, d) => typeof x === 'number' && isFinite(x) ? Math.min(b, Math.max(a, x)) : d, ent = (x, a, b, d) => Math.round(nb(x, a, b, d)), ob = x => x && typeof x === 'object' ? x : {}, li = (x, n, f) => Array.from({ length: n }, (_, i) => f(Array.isArray(x) ? x[i] : undefined, i));
+  const grille = (x, max) => li(x, 12, r => li(r, STEPS, v => nb(v, 0, max, 0))), CH = ['bpm', 'swing', 'pats', 'scenes', 'song', 'loop', 'lens', 'mix', 'master', 'key', 'style', 'keysKind'];
+  window.__cePreset = {
+    get: () => ({ n: '', d: Object.fromEntries(CH.filter(k => S[k] !== undefined).map(k => [k, S[k]])) }),
+    set: ({ d }) => {
+      if (!Array.isArray(d.pats) || !Array.isArray(d.scenes)) return false;
+      const m = ob(d.master), lens = {}; for (let g = 0; g < 4; g++) for (let p = 0; p < 8; p++) if (ob(d.lens)[g + ':' + p]) lens[g + ':' + p] = grille(d.lens[g + ':' + p], 16);
+      replace({ ...S, bpm: nb(d.bpm, 40, 240, 96), swing: nb(d.swing, 0, 60, 0), pats: li(d.pats, 4, g => li(g, 8, p => grille(p, 3).map(r => r.map(Math.round)))),
+        scenes: li(d.scenes, 8, s => ({ p: li(ob(s).p, 4, x => ent(x, 0, 7, 0)), fx: li(ob(s).fx, STEPS, x => ent(x, -1, FX.length - 1, -1)), x: li(ob(s).x, STEPS, x => nb(x, -1, 127, -1)), y: li(ob(s).y, STEPS, x => nb(x, -1, 127, -1)) })),
+        song: (Array.isArray(d.song) ? d.song : []).slice(0, 64).map(r => ({ s: ent(ob(r).s, 0, 7, 0), r: ent(ob(r).r, 1, 64, 1) })), loop: d.loop === true, lens, printed: {},
+        mix: li(d.mix, 4, c => ({ gate: nb(ob(c).gate, .05, 16, .9), vol: nb(ob(c).vol, 0, 1, .8), mute: ob(c).mute === true, solo: ob(c).solo === true, cut: nb(ob(c).cut, 0, 1, 1), dly: nb(ob(c).dly, 0, 1, 0), rev: nb(ob(c).rev, 0, 1, 0) })),
+        master: { thr: nb(m.thr, -60, 0, -18), ratio: nb(m.ratio, 1, 20, 4), att: nb(m.att, 0, 200, 10), rel: nb(m.rel, 10, 1000, 150), mk: nb(m.mk, 0, 12, 3), ceil: nb(m.ceil, -12, 0, -1) },
+        key: { root: ent(ob(d.key).root, 0, 11, 0), mode: Object.hasOwn(MODES, ob(d.key).mode) ? d.key.mode : 'aeolian' }, style: styleList().some(s => s.k === d.style) ? d.style : '', keysKind: ['pad', 'stab', 'arp'].includes(d.keysKind) ? d.keysKind : 'pad' });
+      $('genStyle').value = S.style || 'detroit'; drawAll(); au.applyMix(); au.applyMaster(); return true;
+    },
+  };
+}
 $('reset').onclick = () => { replace(demo()); drawAll(); au.applyMix(); au.applyMaster(); toast('Projet démo rechargé.'); };
 
 // ---------------------------------------------------------------- enregistrement, stems
@@ -403,7 +423,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 let busy = false;
 function addTake(name, buf) {
   const url = URL.createObjectURL(au.toWav(buf)), li = document.createElement('li');
-  const a = document.createElement('a'); a.href = url; a.download = name; a.textContent = '⬇ ' + name;
+  const a = document.createElement('a'); a.href = url; a.download = name; a.textContent = '' + name;
   const info = document.createElement('span'); info.textContent = `${buf.duration.toFixed(1)} s`;
   li.append(a, info); $('takes').prepend(li);
 }
@@ -497,5 +517,21 @@ document.querySelectorAll('[data-reroll]').forEach(b => b.onclick = () => {
 });
 $('undoGen').onclick = () => { if (!genUndo) return; replace(JSON.parse(genUndo)); genUndo = null; drawAll(); au.applyMaster(); au.applyMix(); msg('Projet précédent rétabli.'); };
 
+// ---------------------------------------------------------------- le ring, les pages
+// Toucher une corde pose ou retire le pad en main à ce pas, dans ce groupe : le groupe passe en main.
+function onRope(g, s) {
+  if (g !== G) { G = g; drawGroups(); }
+  const c = S.pats[G][curPat(G)][pad]; if (!c[s]) lensOf(G, curPat(G))[pad][s] = 0;
+  c[s] = c[s] ? 0 : 2; save(); drawGrid();
+}
+function pickPage(p) {
+  if (!$('p-' + p)) p = 'song';
+  document.querySelectorAll('.page').forEach(e => e.hidden = e.id !== 'p-' + p);
+  document.querySelectorAll('[data-page]').forEach(e => e.classList.toggle('on', e.dataset.page === p));
+  try { localStorage.setItem('ko2.page', p); } catch (e) {}
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) pickPage(b.dataset.page); });
+{ let p = 'song'; try { p = localStorage.getItem('ko2.page') || p; } catch (e) {} pickPage(p); }
+
 T.scene = T.nextScene = 0;
-drawAll(); mixHint(); meters(); initDisplay($('led')); initViz($('viz')); T.onHit = vizHit; initKnobs(); initI18n();
+drawAll(); mixHint(); meters(); initRing(onRope); T.onHit = vizHit; initKnobs(); initI18n();
